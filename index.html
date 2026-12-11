@@ -37,6 +37,11 @@ small,.mut{color:var(--mut);font-size:13px}
 header{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px}
 header .in{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 header h1{font-size:34px}
+header.ph{position:relative;min-height:clamp(240px,64vw,400px);display:flex;align-items:flex-end;background-color:#5a3a2a;background-size:cover;background-repeat:no-repeat;padding-top:calc(24px + env(safe-area-inset-top))}
+header.ph::before{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.18) 0,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 46%,rgba(120,28,12,.55) 70%,rgba(184,52,30,.94) 100%)}
+header.ph .in{position:relative;width:100%}
+header.ph h1{text-shadow:0 2px 10px rgba(0,0,0,.35)}
+header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #meChip{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;min-height:40px;font-weight:600}
 #quota{width:100%;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
 #quota span{background:rgba(0,0,0,.16);border-radius:999px;padding:3px 10px}
@@ -287,6 +292,21 @@ header h1{font-size:34px}
       <button style="margin-top:8px">全部添加</button>
     </form>
   </div>
+
+  <div class="card">
+    <h2>家庭照片</h2>
+    <p class="mut">放在最上面的横幅里。照片只保存在家里的 Google 表格中，要输暗号才看得到。</p>
+    <div id="phPrev" style="height:150px;border-radius:14px;background:var(--line) center/cover no-repeat;display:grid;place-items:center;color:var(--mut);font-size:14px">还没有照片</div>
+    <label for="phPos" style="display:block;margin-top:10px;font-size:15px">照片上下位置 <small>拖动调整横幅里露出哪一部分</small></label>
+    <input id="phPos" type="range" min="0" max="100" step="1" value="40" style="min-height:32px;padding:0;border:0;background:none">
+    <div class="btns">
+      <label class="upl" for="phFile">上传新照片</label>
+      <input id="phFile" type="file" accept="image/*" hidden>
+      <button class="ghost" id="phDel" hidden>去掉照片</button>
+    </div>
+    <p class="mut" id="phMsg"></p>
+  </div>
+  <style>.upl{flex:1;display:grid;place-items:center;min-height:44px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;cursor:pointer}</style>
 
   <div class="card">
     <h2>管理员</h2>
@@ -906,7 +926,7 @@ async function call(url,opt){
   return j;
 }
 async function pull(k){
-  const s=wseq,j=await call(API+'?key='+encodeURIComponent(k||KEY)+'&t='+Date.now());
+  const s=wseq,j=await call(API+'?key='+encodeURIComponent(k||KEY)+'&lite=1&t='+Date.now());
   if(k)return j;
   role=j.role;
   if(s!==wseq)return j;
@@ -935,6 +955,76 @@ const shim={
     };subs.add(f);if(live)f();return()=>subs.delete(f)}
   };return q}
 };
+/* ---------- 家庭照片 ---------- */
+let photoV=0,photoURL='',photoPos=40,photoBusy=false;
+try{const c=JSON.parse(localStorage.getItem('fv-photo')||'null');if(c&&c.u){photoV=c.v;photoURL=c.u;photoPos=c.p??40}}catch(e){}
+function paintPhoto(){
+  const h=$('header'),pv=$('#phPrev');
+  if(photoURL){
+    h.classList.add('ph');h.style.backgroundImage=`url("${photoURL}")`;h.style.backgroundPosition=`center ${photoPos}%`;
+    pv.style.backgroundImage=`url("${photoURL}")`;pv.style.backgroundPosition=`center ${photoPos}%`;pv.textContent='';
+  }else{h.classList.remove('ph');h.style.backgroundImage='';pv.style.backgroundImage='';pv.textContent='还没有照片'}
+  if(document.activeElement!==$('#phPos'))$('#phPos').value=photoPos;
+  $('#phDel').hidden=!photoURL;
+}
+async function syncPhoto(){
+  const m=cache.get('photo/meta');
+  if(!m||!m.chunks){if(live&&photoURL&&!cache.has('photo/meta')){photoURL='';photoV=0;try{localStorage.removeItem('fv-photo')}catch(e){}paintPhoto()}return}
+  photoPos=Number.isFinite(+m.pos)?+m.pos:40;
+  if(+m.v===photoV){paintPhoto();return}
+  if(photoBusy)return;photoBusy=true;
+  try{
+    const j=await call(API+'?key='+encodeURIComponent(KEY)+'&only=photo/c&t='+Date.now());
+    let u='';for(let i=0;i<m.chunks;i++){const c=j.docs['photo/c'+i];if(!c||typeof c.d!=='string')throw 0;u+=c.d}
+    if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))throw 0;
+    photoURL=u;photoV=+m.v;
+    try{localStorage.setItem('fv-photo',JSON.stringify({v:photoV,u,p:photoPos}))}catch(e){}
+  }catch(e){}
+  photoBusy=false;paintPhoto();
+}
+subs.add(()=>{syncPhoto()});
+function loadImg(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(file)})}
+async function shrink(file){
+  const img=await loadImg(file);let max=1100,q=.72,u='';
+  for(let t=0;t<8;t++){
+    const sc=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    u=c.toDataURL('image/jpeg',q);
+    if(u.length<=330000)return u;
+    if(q>.5)q-=.1;else max=Math.round(max*.8);
+  }
+  return u;
+}
+$('#phFile').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(!guard(()=>live))return;
+  $('#phMsg').textContent='正在压缩照片…';
+  let u;try{u=await shrink(f)}catch(x){$('#phMsg').textContent='这张照片打不开，换一张试试';return}
+  const parts=[];for(let i=0;i<u.length;i+=40000)parts.push(u.slice(i,i+40000));
+  const old=(cache.get('photo/meta')||{}).chunks||0,v=Date.now(),pos=40;
+  const ops=parts.map((d,i)=>({op:'set',path:'photo/c'+i,data:{d}}));
+  for(let i=parts.length;i<old;i++)ops.push({op:'delete',path:'photo/c'+i});
+  ops.push({op:'set',path:'photo/meta',data:{chunks:parts.length,v,pos,by:meOk()?me:''}});
+  $('#phMsg').textContent='正在上传…';
+  photoURL=u;photoV=v;photoPos=pos;paintPhoto();
+  if(await W(()=>send(ops))){try{localStorage.setItem('fv-photo',JSON.stringify({v,u,p:pos}))}catch(x){}$('#phMsg').textContent='照片已更新，家人刷新后就能看到';toast('照片已更新')}
+  else $('#phMsg').textContent='上传失败，请重试';
+});
+$('#phPos').addEventListener('input',e=>{photoPos=+e.target.value;paintPhoto()});
+$('#phPos').addEventListener('change',async e=>{
+  const m=cache.get('photo/meta');if(!m||!guard(()=>live))return;
+  if(await W(()=>send([{op:'update',path:'photo/meta',data:{pos:+e.target.value}}]))){try{localStorage.setItem('fv-photo',JSON.stringify({v:photoV,u:photoURL,p:photoPos}))}catch(x){}toast('位置已保存')}
+});
+$('#phDel').addEventListener('click',()=>{
+  openSheet(`<h3>去掉家庭照片？</h3><p>横幅会变回纯红色，之后可以随时再上传。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okPhDel">去掉</button></div>`);
+  $('#okPhDel').onclick=async()=>{
+    const m=cache.get('photo/meta')||{};const ops=[{op:'delete',path:'photo/meta'}];
+    for(let i=0;i<(m.chunks||0);i++)ops.push({op:'delete',path:'photo/c'+i});
+    if(await W(()=>send(ops))){photoURL='';photoV=0;try{localStorage.removeItem('fv-photo')}catch(x){}paintPhoto();closeSheet();toast('已去掉照片')}
+  };
+});
+
 function showGate(msg){$('#gate').hidden=false;$('#gateErr').textContent=msg||'';setTimeout(()=>$('#gateKey').focus(),50)}
 function renderAdmin(){
   $('#admState').textContent=isOwner?'你已登录管理员，可以修改规则和家庭成员。':'改规则、管家庭成员、下架菜品需要管理员密码。';
@@ -976,7 +1066,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)pull(
   db.collection('votes').onSnapshot(s=>{votes=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)votesLive=true;render()},fail);
   db.collection('meals').orderBy('date','desc').limit(1000).onSnapshot(s=>{meals=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)mealsLive=true;renderMeals();renderRec()},fail);
   db.collection('cooks').orderBy('at','desc').limit(60).onSnapshot(s=>{cooks=s.docs.map(d=>({id:d.id,...d.data()}));renderRank()},fail);
-  renderAdmin();
+  renderAdmin();paintPhoto();
   if(!KEY){showGate();return}
   timer=setTimeout(()=>note('正在连接家庭数据…网络慢的话请稍等'),10000);
   try{await useKey(KEY)}
