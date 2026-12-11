@@ -92,7 +92,11 @@ header h1{font-size:34px}
 .pm .ls b{font-weight:600;font-size:14px;border-radius:999px;padding:3px 10px;cursor:pointer}
 .pm .ls b.t{background:var(--gold);color:#3a2500}
 .pm .ls b.w{background:var(--red2);color:var(--red)}
-.todayline{background:var(--gold2);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:15px}
+.todayline{background:var(--gold2);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:15px}
+.todayline .tl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
+.todayline .tl>b{width:40px}
+.todayline .pill{background:var(--card)}
+.todayline .seg button{min-height:40px;font-size:14px}
 </style>
 <section id="v-rec" class="view">
   <div class="seg mode" id="modeSeg"><button data-mode="eat">我是食客</button><button data-mode="chef">我是厨师</button></div>
@@ -477,9 +481,16 @@ function itemHTML(r,i,pop){
     <div class="r2"><span class="due">${dueText(r.left)}</span><button data-cook="${esc(r.id)}">做好了</button></div>
   </article>`;
 }
-let mode=store.get('fv-mode')==='chef'?'chef':'eat';
+let mode=store.get('fv-mode')==='chef'?'chef':'eat',chefMeal=null;
 function renderChef(list,el){
-  const td=today(),meals3=MEALS.map(([k,l])=>{const it=dayItems(td,k);return `${l}：${it.length?it.map(i=>esc(i.name)).join('、'):'<span class="mut">还没记</span>'}`}).join('<br>');
+  const td=today();if(!chefMeal)chefMeal=autoMeal();
+  const meals3=MEALS.map(([k,l])=>{const it=dayItems(td,k);return `<div class="tl"><b>${l}</b>${it.length?it.map((i,x)=>`<span class="pill"><b data-dish="${esc(i.dishId)}">${esc(i.name)}</b><button data-crm="${k}:${x}" aria-label="移除">×</button></span>`).join(''):'<span class="mut">还没记</span>'}</div>`}).join('');
+  const inM=new Set(dayItems(td,chefMeal).map(x=>x.dishId));
+  const qk=(id,label,extra)=>`<button data-cq="${esc(id)}" class="${inM.has(id)?'in':''}">${esc(label)}${extra?`<small>${extra}</small>`:''}</button>`;
+  const recIds=new Set(list.slice(0,8).map(r=>r.id));
+  const often=stats().filter(x=>!x.d.archived&&x.cooked>0&&!recIds.has(x.id)).sort((a,b)=>b.cooked-a.cooked).slice(0,6);
+  const quick=`<div class="seg">${MEALS.map(([k,l])=>`<button data-cm2="${k}" class="${k===chefMeal?'on':''}">记到${l}</button>`).join('')}</div>
+    <div class="qk">${list.slice(0,8).map(r=>qk(r.id,r.d.name,`★${r.top.length} ♥${r.want.length}`)).join('')}${often.map(x=>qk(x.id,x.d.name,x.cooked+'次')).join('')}<button class="more" data-cqs>搜索更多…</button></div>`;
   const top=list.slice(0,Math.max(cfg.recCount,3)),rest=list.slice(top.length),am=autoMeal();
   const who=r=>[...r.top.map(id=>[id,'★']),...r.want.map(id=>[id,'♥'])].map(([id,s])=>{const m=member(id);return m?`<span>${av(id)}${esc(m.name)} ${s}</span>`:''}).join('');
   const card=r=>`<div class="ck${r.urgent?' urg':''}">
@@ -494,7 +505,8 @@ function renderChef(list,el){
       <div class="ls">${p.map(([id,v])=>`<b class="${v.level==='top'?'t':'w'}" data-dish="${esc(id)}">${v.level==='top'?'★':'♥'} ${esc(dishes.get(id).name)}</b>`).join('')||'<small class="mut">等 TA 来点菜</small>'}</div></div>`;
   }).join('');
   el.innerHTML=`<div class="chef">
-    <div class="todayline"><b>今天已记录</b><br>${meals3}</div>
+    <div class="todayline"><h3 style="margin:0 0 6px">今天做了什么</h3>${meals3}
+      <div style="margin-top:10px"><small>点一下就记录，可以连点多道</small>${quick}</div></div>
     <h3>建议先做这几道</h3>
     ${top.length?top.map(card).join(''):'<p class="mut">还没有人点赞，可以看看下面每个人的心愿，或者自由发挥。</p>'}
     <h3>每个人想吃什么</h3>
@@ -797,7 +809,7 @@ function openDish(id){
 
 /* ---------- 事件 ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-mode],[data-chefcook],[data-qk],[data-ms],[data-madd],[data-mrm],[data-msearch],[data-day],[data-tab],[data-cook],[data-dish],[data-v],[data-me],[data-cat],[data-undo],[data-rmm],[data-close]');
+  const b=e.target.closest('[data-cm2],[data-cq],[data-cqs],[data-crm],[data-mode],[data-chefcook],[data-qk],[data-ms],[data-madd],[data-mrm],[data-msearch],[data-day],[data-tab],[data-cook],[data-dish],[data-v],[data-me],[data-cat],[data-undo],[data-rmm],[data-close]');
   if(e.target.id==='sheet'){closeSheet();return}
   if(!b)return;
   const s=b.dataset;
@@ -809,6 +821,10 @@ document.addEventListener('click',e=>{
   if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);renderMeals();window.scrollTo(0,0);return}
   if(s.mode){mode=s.mode;store.set('fv-mode',mode);renderRec();return}
   if(s.chefcook){addToMeal(today(),s.m,s.chefcook);return}
+  if(s.cm2){chefMeal=s.cm2;renderRec();return}
+  if(s.cq){addToMeal(today(),chefMeal,s.cq);return}
+  if('cqs' in s){mealDay=today();mealSel=chefMeal;calMonth=mealDay.slice(0,7);openMealSearch();return}
+  if(s.crm){const [k,i]=s.crm.split(':');removeFromMeal(today(),k,+i);return}
   if(s.tab)setView(s.tab);
   else if(s.cook)askCook(s.cook);
   else if(s.v)toggle(s.id,s.v);
