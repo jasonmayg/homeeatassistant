@@ -124,6 +124,8 @@ header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-b
 .bd.new{background:light-dark(#e3f3e9,#173826);color:var(--ok)}
 .bd.old{background:var(--red2);color:var(--red)}
 .vb.s{min-width:0;min-height:38px;padding:0 10px}
+select{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.catpick{display:grid;gap:6px}
 .frm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px}
 @media(max-width:420px){.frm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.frm button{grid-column:1/-1}}
 </style>
@@ -138,11 +140,10 @@ header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-b
     <h2>加一道菜</h2>
     <div class="frm">
       <input id="adName" placeholder="菜名，如 红烧肉" required maxlength="40">
-      <input id="adCat" placeholder="分类" list="catList" maxlength="12">
+      <div class="catpick"><select id="adCat" aria-label="分类"></select><input id="adCatNew" placeholder="新分类名" maxlength="12" aria-label="新分类名" hidden></div>
       <button>添加</button>
     </div>
   </form>
-  <datalist id="catList"></datalist>
 </section>
 
 <style>
@@ -386,7 +387,17 @@ const DAY=864e5;
 const DEF={topLimit:2,wantLimit:5,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
 const KEYS=['topLimit','wantLimit','deadlineDays','urgentDays','wTop','wWant','wAge','recCount'];
 const COLORS=['#d8432b','#e08a1e','#3c8d5a','#2f6fb3','#8a4fb5','#c2417a','#5b6b73','#a0522d'];
-const CATS=['家常菜','荤菜','素菜','汤','主食','面食','早餐','凉菜','甜品'];
+const CATS=['肉菜','素菜','凉菜','小吃','汤','主食','外卖'];
+const allCats=()=>[...new Set([...CATS,...[...dishes.values()].filter(d=>!d.archived&&d.cat).map(d=>String(d.cat))])];
+function catOptions(sel){
+  const cs=allCats();if(sel&&!cs.includes(sel))cs.push(sel);
+  return (sel?'':'<option value="" selected>选择分类</option>')+cs.map(c=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join('')+'<option value="__new">+ 新分类…</option>';
+}
+function bindCat(selId,newId){
+  const s=$(selId),n=$(newId);
+  s.addEventListener('change',()=>{n.hidden=s.value!=='__new';if(!n.hidden)n.focus()});
+}
+const catVal=(selId,newId)=>{const v=$(selId).value;return (v==='__new'?$(newId).value:v).trim().slice(0,12)};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -560,7 +571,7 @@ function renderVote(){
   const cats=['全部',...new Set(all.map(([,d])=>d.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='全部';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
-  $('#catList').innerHTML=[...new Set([...CATS,...cats.slice(1)])].map(c=>`<option value="${esc(c)}">`).join('');
+  const ac=$('#adCat');if(document.activeElement!==ac){const v=ac.value;ac.innerHTML=catOptions('');if(v&&[...ac.options].some(o=>o.value===v))ac.value=v}
   const q=$('#q').value.trim().toLowerCase();
   const mine=meOk()?livePicks(me):{};
   const t=tally(),pop=popOrder();
@@ -809,15 +820,16 @@ function openDish(id){
     <p class="mut">${d.cat?esc(d.cat)+' · ':''}做过 ${+d.cookedCount||0} 次${d.lastCookedAt?' · 上次 '+fmt(d.lastCookedAt):''}${r?` · 当前 ★${r.top.length} ♥${r.want.length}`:''}</p>
     <form id="dishForm" class="stack2">
       <input id="dfName" value="${esc(d.name)}" maxlength="40" required aria-label="菜名">
-      <input id="dfCat" value="${esc(d.cat||'')}" list="catList" maxlength="12" placeholder="分类" aria-label="分类">
+      <select id="dfCat" aria-label="分类">${catOptions(String(d.cat||''))}</select><input id="dfCatNew" placeholder="新分类名" maxlength="12" aria-label="新分类名" hidden>
       <textarea id="dfNote" rows="3" maxlength="400" placeholder="备注：做法要点、谁的拿手菜…" aria-label="备注">${esc(d.note||'')}</textarea>
       <button>保存修改</button>
     </form>
     <div class="btns"><button class="ghost" data-close>关闭</button><button class="ghost" id="dfCook">记一次做过</button>${isOwner?'<button class="ghost" id="dfDel">下架这道菜</button>':''}</div>`);
+  bindCat('#dfCat','#dfCatNew');
   $('#dishForm').onsubmit=async e=>{
     e.preventDefault();if(!guard(()=>dishesLive))return;
     const name=$('#dfName').value.trim();if(!name)return;
-    if(await W(()=>db.doc('dishes/'+id).update({name,cat:$('#dfCat').value.trim(),note:$('#dfNote').value.trim()}))){closeSheet();toast('已保存')}
+    if(await W(()=>db.doc('dishes/'+id).update({name,cat:catVal('#dfCat','#dfCatNew'),note:$('#dfNote').value.trim()}))){closeSheet();toast('已保存')}
   };
   $('#dfCook').onclick=()=>askCook(id);
   const del=$('#dfDel');
@@ -856,6 +868,7 @@ document.addEventListener('click',e=>{
   else if('close' in s)closeSheet();
 });
 $('#q').addEventListener('input',renderVote);
+bindCat('#adCat','#adCatNew');
 const goDay=k=>{mealDay=k;calMonth=k.slice(0,7);renderMeals()};
 $('#dPrev').addEventListener('click',()=>{const k=dkey(dstart(mealDay)-DAY+3600e3);if(k>=startDay())goDay(k);else toast('记录从 '+startDay()+' 开始')});
 $('#dNext').addEventListener('click',()=>{if(mealDay<today())goDay(dkey(dstart(mealDay)+DAY+3600e3))});
@@ -865,10 +878,10 @@ $('#cToday').addEventListener('click',()=>{mealSel=autoMeal();goDay(today())});
 $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(b&&!b.disabled)goDay(b.dataset.cal)});
 $('#addDish').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('#adName').value.trim(),c=$('#adCat').value.trim();
+  const name=$('#adName').value.trim(),c=catVal('#adCat','#adCatNew');
   if(!name||!guard(()=>dishesLive))return;
   if(exists(name)){toast('菜单里已经有这道菜了');return}
-  if(await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,c)))){$('#adName').value='';toast('已添加「'+name+'」')}
+  if(await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,c)))){$('#adName').value='';$('#adCatNew').value='';$('#adCatNew').hidden=true;renderVote();if(c)$('#adCat').value=c;toast('已添加「'+name+'」'+(c?'到'+c:''))}
 });
 $('#batch').addEventListener('submit',async e=>{
   e.preventDefault();
