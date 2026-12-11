@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="点菜" id="appMeta">
+<meta name="theme-color" content="#d8432b">
+<title>点菜</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7ef,#1b1210);--card:light-dark(#fff,#2a1c17);--ink:light-dark(#2b1912,#f7ece4);--mut:light-dark(#8b6c5e,#b9998a);--line:light-dark(#f1dfcf,#43302a);--red:light-dark(#d8432b,#e5583d);--red2:light-dark(#fde5dc,#4a2219);--gold:#f2b134;--gold2:light-dark(#fff1cf,#4a3712);--ok:light-dark(#2f7d4f,#5cc48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--red);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,textarea{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+main{max-width:720px;margin:0 auto;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.card h2{font-size:24px;margin-bottom:10px}
+small,.mut{color:var(--mut);font-size:13px}
+.av{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff;font-size:12px;font-style:normal;font-weight:700;margin-right:-6px;border:2px solid var(--card)}
+.avs{display:inline-flex;padding-right:6px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px}
+header .in{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{font-size:34px}
+#meChip{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;min-height:40px;font-weight:600}
+#quota{width:100%;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
+#quota span{background:rgba(0,0,0,.16);border-radius:999px;padding:3px 10px}
+#note{max-width:720px;margin:10px auto 0;padding:8px 14px;border-radius:12px;background:var(--gold2);font-size:14px}
+</style>
+<header>
+  <div class="in">
+    <h1 id="appName">点菜</h1>
+    <button id="meChip" data-tab="family">选择我是谁</button>
+    <div id="quota"></div>
+  </div>
+</header>
+<div id="note" hidden></div>
+
+<main>
+
+<style>
+.hero{background:var(--gold2);border:2px solid var(--gold);border-radius:22px;padding:18px;margin:16px 0}
+.hero .lab{font-size:14px;font-weight:700;color:var(--red)}
+.hero h2{font-size:40px;margin:6px 0 8px;cursor:pointer}
+.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.item.urg{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.r1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.r1 b{font-size:19px;cursor:pointer}
+.r1 .sc{margin-left:auto;font-weight:700;color:var(--red)}
+.tag{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--red2);color:var(--red);font-weight:600}
+.tag.g{background:var(--gold2);color:light-dark(#8a5a00,#f2c766)}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:14px}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.urg .bar i,.hero.urg .bar i{background:var(--red)}
+.r2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.due{font-size:14px;font-weight:600}
+.urg .due{color:var(--red)}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)}
+.empty h2{color:var(--ink);font-size:26px;margin-bottom:8px}
+</style>
+<section id="v-rec" class="view">
+  <div id="recBody"></div>
+</section>
+
+<style>
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;border-radius:999px;padding:0 14px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:500}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.vinfo{flex:1}
+.vinfo b{cursor:pointer;font-size:17px}
+.vb{min-width:64px;padding:0 10px;background:var(--card);color:var(--mut);border:1.5px solid var(--line);font-size:14px}
+.vb.want.on{background:var(--red2);color:var(--red);border-color:var(--red)}
+.vb.top.on{background:var(--gold);color:#3a2500;border-color:var(--gold)}
+.bd{display:inline-block;font-size:12px;line-height:1.5;border-radius:6px;padding:0 6px;margin:2px 4px 0 0;background:var(--line);color:var(--mut);font-weight:600;vertical-align:middle}
+.bd.hot{background:var(--gold);color:#3a2500}
+.bd.new{background:light-dark(#e3f3e9,#173826);color:var(--ok)}
+.bd.old{background:var(--red2);color:var(--red)}
+.vb.s{min-width:0;min-height:38px;padding:0 10px}
+.frm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px}
+@media(max-width:420px){.frm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.frm button{grid-column:1/-1}}
+</style>
+<section id="v-vote" class="view" hidden>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜菜名" autocomplete="off">
+    <div id="cats" class="chips"></div>
+  </div>
+  <p class="mut" id="voteHint"></p>
+  <div id="voteList"></div>
+  <form id="addDish" class="card">
+    <h2>加一道菜</h2>
+    <div class="frm">
+      <input id="adName" placeholder="菜名，如 红烧肉" required maxlength="40">
+      <input id="adCat" placeholder="分类" list="catList" maxlength="12">
+      <button>添加</button>
+    </div>
+  </form>
+  <datalist id="catList"></datalist>
+</section>
+
+<style>
+.lb{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:4px 8px;align-items:center;margin:8px 0}
+.lb .n{font-weight:700;color:var(--mut);text-align:right}
+.lb .bar{grid-column:2/5;height:6px}
+.lb small{display:block}
+.log{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.log .d{color:var(--mut);width:44px;flex:none}
+.log .x{flex:1}
+.log button{min-height:34px;padding:0 10px;font-size:13px}
+</style>
+<style>
+.dnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 4px}
+.dnav h2{font-size:26px;text-align:center;flex:1}
+.dnav button{min-width:44px;padding:0;font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.seg button{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.qk button{min-height:40px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:600;padding:0 12px}
+.qk button small{margin-left:4px;font-weight:400}
+.qk button.in{background:var(--red2);border-color:var(--red);color:var(--red)}
+.qk .more{border-style:dashed;color:var(--mut)}
+.meal{border-top:1px solid var(--line);padding:12px 0}
+.meal:first-child{border-top:0}
+.mh{display:flex;align-items:center;justify-content:space-between}
+.mh h3{font-size:22px}
+.mh button{min-height:36px;padding:0 12px;font-size:14px}
+.mi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{display:inline-flex;align-items:center;gap:2px;background:var(--gold2);border-radius:999px;padding:0 0 0 12px;font-weight:600}
+.pill b{cursor:pointer}
+.pill button{background:transparent;color:var(--mut);min-height:36px;min-width:36px;padding:0;font-size:18px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sum div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}
+.sum b{display:block;font-size:26px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;color:var(--red)}
+.hday{padding:10px 0;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+.hday .dt{font-weight:700}
+.hday p{margin:2px 0;color:var(--mut)}
+.hday p b{color:var(--ink);font-weight:600;margin-right:4px}
+.res button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);margin:6px 0;font-weight:500}
+.res button.in{border-color:var(--red);color:var(--red)}
+</style>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .wd{font-size:12px;color:var(--mut);padding:2px 0}
+.cal button{min-height:46px;padding:4px 0 2px;background:var(--bg);color:var(--ink);border:1.5px solid transparent;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:15px;line-height:1.1}
+.cal button:disabled{opacity:.3;cursor:default}
+.cal button.td{color:var(--red)}
+.cal button.sel{border-color:var(--red);background:var(--red2)}
+.cal .dots{display:flex;gap:2px;height:6px}
+.cal .dots i{width:5px;height:5px;border-radius:50%;background:var(--line)}
+.cal .dots i.on{background:var(--gold)}
+.cal .dots i.on.d{background:var(--red)}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calh h2{margin:0}
+.calh button{min-width:44px;padding:0;font-size:20px}
+.calk{display:flex;gap:12px;font-size:12px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+</style>
+<section id="v-meals" class="view" hidden>
+  <div class="card">
+    <div class="calh"><button class="ghost" id="cPrev" aria-label="上个月">‹</button><h2 id="cTitle"></h2><button class="ghost" id="cNext" aria-label="下个月">›</button></div>
+    <div class="cal" id="cal"></div>
+    <div class="calk"><span>三个点依次是 早 · 午 · 晚</span><span id="cStart"></span><button class="ghost" id="cToday" style="min-height:32px;padding:0 10px;font-size:13px;margin-left:auto">回到今天</button></div>
+  </div>
+  <div class="dnav"><button class="ghost" id="dPrev" aria-label="前一天">‹</button><h2 id="mDate"></h2><button class="ghost" id="dNext" aria-label="后一天">›</button></div>
+  <div class="card">
+    <b>一键记到</b>
+    <div class="seg" id="mSeg"></div>
+    <small>推荐菜（点一下就记录，可以连点多道）</small>
+    <div class="qk" id="qkRec"></div>
+    <small>常做的菜</small>
+    <div class="qk" id="qkOften"></div>
+  </div>
+  <div class="card" id="mealCards"></div>
+  <div class="card">
+    <h2>食谱汇总</h2><p class="mut" id="mSince"></p>
+    <div class="sum" id="mSum"></div>
+    <div id="mTop" class="mut"></div>
+    <div id="mHist"></div>
+  </div>
+</section>
+
+<section id="v-rank" class="view" hidden>
+  <div class="card"><h2>最受欢迎</h2><p class="mut">累计点赞分（历史 + 当前）。右边的 ♥ / ★ 可以直接点赞</p><div id="lbPop"></div></div>
+  <div class="card"><h2>做得最多</h2><div id="lbCook"></div></div>
+  <div class="card"><h2>最近做过</h2><div id="lbLog"></div></div>
+</section>
+
+<style>
+.mes{display:flex;flex-wrap:wrap;gap:8px}
+.mes button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;display:flex;gap:8px;align-items:center;padding:0 14px 0 8px}
+.mes button.on{border-color:var(--red);background:var(--red2)}
+.mes .av{width:28px;height:28px;margin:0;border:0}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px 12px;align-items:center}
+.rules label{font-size:15px}
+.rules label small{display:block}
+.rules input{text-align:center}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow span{flex:1}
+.mrow button{min-height:34px;font-size:13px;padding:0 10px}
+.how{padding-left:20px;margin:0}
+.how li{margin:4px 0}
+.dl{display:flex;flex-wrap:wrap;gap:6px}
+.dl button{min-height:36px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500;padding:0 12px}
+</style>
+<section id="v-family" class="view" hidden>
+  <div class="card">
+    <h2>我是谁</h2>
+    <p class="mut">选一次就会记在这台手机上。一台手机也可以帮小朋友切换着点。</p>
+    <div id="meList" class="mes"></div>
+  </div>
+
+  <div class="card">
+    <h2>规则 <small id="ruleLock"></small></h2>
+    <form id="rules" class="rules">
+      <label for="r-topLimit">每人「最想吃」个数</label><input id="r-topLimit" type="number" min="0" max="20" step="1">
+      <label for="r-wantLimit">每人「想吃」个数</label><input id="r-wantLimit" type="number" min="0" max="50" step="1">
+      <label for="r-deadlineDays">点赞后必须在几天内做<small>从这道菜收到的第一个赞算起</small></label><input id="r-deadlineDays" type="number" min="1" max="90" step="1">
+      <label for="r-urgentDays">剩几天进入「紧急」<small>紧急的菜排在最前面</small></label><input id="r-urgentDays" type="number" min="0" max="30" step="1">
+      <label for="r-wTop">★ 最想吃 的分值</label><input id="r-wTop" type="number" min="0" max="20" step="0.5">
+      <label for="r-wWant">♥ 想吃 的分值</label><input id="r-wWant" type="number" min="0" max="20" step="0.5">
+      <label for="r-wAge">每等一天加几分</label><input id="r-wAge" type="number" min="0" max="10" step="0.1">
+      <label for="r-recCount">首页「推荐」显示几道</label><input id="r-recCount" type="number" min="1" max="10" step="1">
+      <span></span><button id="saveRules">保存规则</button>
+    </form>
+    <p class="mut">推荐顺序：先看是否快到期（紧急的按剩余天数排），其余按 分数 = ★数×★分值 + ♥数×♥分值 + 已等天数×每天加分 从高到低。菜做好后点赞清零，计入排行榜。</p>
+  </div>
+
+  <div class="card" id="memCard">
+    <h2>家庭成员</h2>
+    <div id="memList"></div>
+    <form id="addMem" class="frm" style="margin-top:10px">
+      <input id="amName" placeholder="名字，如 妈妈" required maxlength="12">
+      <span></span>
+      <button>添加成员</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>菜单库</h2>
+    <p class="mut">点菜名可以修改、记一次做过，或下架。</p>
+    <div id="dishAll" class="dl"></div>
+    <form id="batch" style="margin-top:14px">
+      <label for="bt"><b>批量添加</b> <small>一行一道菜，可写「菜名 / 分类」</small></label>
+      <textarea id="bt" rows="5" placeholder="红烧肉 / 荤菜&#10;番茄炒蛋 / 家常菜&#10;紫菜蛋花汤 / 汤"></textarea>
+      <button style="margin-top:8px">全部添加</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>管理员</h2>
+    <p class="mut" id="admState"></p>
+    <form id="admForm" class="frm">
+      <input id="admKey" type="password" placeholder="管理员密码" autocomplete="off" aria-label="管理员密码">
+      <span></span>
+      <button>登录管理员</button>
+    </form>
+    <button class="ghost" id="admOut" style="margin-top:8px" hidden>退出管理员（换回家庭暗号）</button>
+  </div>
+
+  <div class="card">
+    <h2>放到 iPhone 桌面</h2>
+    <ol class="how">
+      <li>在 iPhone 的 Safari 里打开这个页面的链接</li>
+      <li>点底部的「分享」按钮</li>
+      <li>选「添加到主屏幕」，名字随你起</li>
+    </ol>
+    <p class="mut">发到家庭群聊：把链接贴进 iMessage 群就行，家人点开即可用。</p>
+  </div>
+</section>
+
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--mut);font-weight:600;min-height:50px;display:grid;place-items:center;font-size:13px;padding:0;line-height:1.2}
+nav button b{font-size:20px;font-weight:400}
+nav button.on{color:var(--red)}
+#sheet{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheetBody{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+#sheetBody h3{font-size:26px;margin-bottom:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btns button{flex:1}
+.stack2{display:grid;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:15px;max-width:90vw}
+</style>
+<nav>
+  <button data-tab="rec" class="on"><b>★</b>推荐</button>
+  <button data-tab="vote"><b>♥</b>点菜</button>
+  <button data-tab="meals"><b>▤</b>食谱</button>
+  <button data-tab="rank"><b>▲</b>排行</button>
+  <button data-tab="family"><b>⚙</b>设置</button>
+</nav>
+<div id="sheet" hidden><div id="sheetBody"></div></div>
+<div id="toast" hidden></div>
+<style>
+#gate{position:fixed;inset:0;z-index:20;background:var(--red);color:#fff;display:grid;place-items:center;padding:24px}
+#gate[hidden]{display:none}
+#gate form{width:100%;max-width:340px;text-align:center}
+#gate h1{font-size:48px;margin-bottom:8px}
+#gate p{opacity:.9;margin:0 0 20px}
+#gate input{text-align:center;font-size:22px;letter-spacing:4px;background:#fff;color:#2b1912;border:0}
+#gate button{width:100%;margin-top:12px;background:#2b1912;font-size:18px}
+#gateErr{min-height:24px;margin-top:10px;font-weight:600;color:#ffe08a}
+</style>
+<div id="gate" hidden>
+  <form id="gateForm">
+    <h1>点菜</h1>
+    <p>输入家庭暗号就可以开始点菜啦</p>
+    <input id="gateKey" type="password" inputmode="numeric" autocomplete="current-password" placeholder="家庭暗号" aria-label="家庭暗号" required>
+    <button>进入</button>
+    <div id="gateErr"></div>
+  </form>
+</div>
+
+<script>
+{
+const DAY=864e5;
+const DEF={topLimit:2,wantLimit:5,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
+const KEYS=['topLimit','wantLimit','deadlineDays','urgentDays','wTop','wWant','wAge','recCount'];
+const COLORS=['#d8432b','#e08a1e','#3c8d5a','#2f6fb3','#8a4fb5','#c2417a','#5b6b73','#a0522d'];
+const CATS=['家常菜','荤菜','素菜','汤','主食','面食','早餐','凉菜','甜品'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const fmt=ts=>{const d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()};
+const n1=x=>Math.round(x*10)/10;
+
+let db=null,isOwner=false,canWrite=true;
+let cfg={...DEF},cfgLive=false;
+let dishes=new Map(),dishesLive=false;
+let votes=new Map(),votesLive=false;
+let cooks=[];
+let meals=new Map(),mealsLive=false;
+let me=store.get('fv-me');
+let view='rec',cat='全部',rulesDirty=false,timer=null;
+
+const members=()=>Array.isArray(cfg.members)?cfg.members:[];
+const member=id=>members().find(m=>m.id===id);
+const colorOf=m=>COLORS.includes(m&&m.color)?m.color:COLORS[0];
+const av=id=>{const m=member(id);if(!m)return '';return `<i class="av" style="background:${colorOf(m)}" title="${esc(m.name)}">${esc(String(m.name||'?').slice(0,1))}</i>`};
+const avs=ids=>ids.length?`<span class="avs">${ids.map(av).join('')}</span>`:'';
+const meOk=()=>!!member(me);
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
+function note(t){const e=$('#note');e.textContent=t||'';e.hidden=!t}
+
+/* ---------- 计算 ---------- */
+function livePicks(mid){
+  const p=(votes.get(mid)||{}).picks||{},out={};
+  for(const [did,v] of Object.entries(p)){
+    const d=dishes.get(did);
+    if(!d||d.archived||!v||(v.level!=='top'&&v.level!=='want'))continue;
+    if((+v.at||0)<=(+d.lastCookedAt||0))continue;
+    out[did]={level:v.level,at:+v.at||0};
+  }
+  return out;
+}
+function tally(){
+  const t=new Map();
+  for(const m of members()){
+    const ent=Object.entries(livePicks(m.id)).sort((a,b)=>a[1].at-b[1].at);
+    let nt=0,nw=0;
+    for(const [did,v] of ent){
+      if(v.level==='top'){if(nt>=cfg.topLimit)continue;nt++}else{if(nw>=cfg.wantLimit)continue;nw++}
+      let r=t.get(did);if(!r){r={top:[],want:[],first:v.at};t.set(did,r)}
+      r[v.level].push(m.id);r.first=Math.min(r.first,v.at);
+    }
+  }
+  return t;
+}
+function ranked(){
+  const now=Date.now(),out=[];
+  for(const [id,r] of tally()){
+    const d=dishes.get(id),waited=Math.max(0,(now-r.first)/DAY),left=cfg.deadlineDays-waited;
+    const score=cfg.wTop*r.top.length+cfg.wWant*r.want.length+cfg.wAge*waited;
+    out.push({id,d,...r,waited,left,score,urgent:left<=cfg.urgentDays});
+  }
+  out.sort((a,b)=>(b.urgent-a.urgent)||(a.urgent?a.left-b.left:b.score-a.score));
+  return out;
+}
+function dueText(left){
+  if(left<0)return `已超期 ${Math.max(1,Math.round(-left))} 天`;
+  if(left<1)return '今天截止';
+  return `还剩 ${Math.ceil(left)} 天`;
+}
+
+function stats(){
+  const t=tally();
+  return [...dishes.entries()].map(([id,d])=>{
+    const r=t.get(id),top=(+d.totalTop||0)+(r?r.top.length:0),want=(+d.totalWant||0)+(r?r.want.length:0);
+    return {id,d,top,want,pts:cfg.wTop*top+cfg.wWant*want,cooked:+d.cookedCount||0};
+  });
+}
+function popOrder(){return stats().filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts).map(x=>x.id)}
+function badges(id,d,pop){
+  const o=[],i=pop.indexOf(id);
+  if(i>-1&&i<3)o.push(`<span class="bd hot">${i===0?'最受欢迎':'人气第'+(i+1)}</span>`);
+  const lc=+d.lastCookedAt||0;
+  if(!lc)o.push('<span class="bd new">还没做过</span>');
+  else{
+    const days=Math.floor((Date.now()-lc)/DAY);
+    if(days<1)o.push('<span class="bd">今天刚吃过</span>');
+    else if(days<=7)o.push(`<span class="bd">${days} 天前刚吃过</span>`);
+    else if(days>=30)o.push(`<span class="bd old">${days} 天没做了</span>`);
+    else o.push(`<span class="bd">${days} 天前吃过</span>`);
+  }
+  if(+d.cookedCount>0)o.push(`<span class="bd">做过 ${+d.cookedCount} 次</span>`);
+  return o.join('');
+}
+function vbtns(id,mine,small){
+  const my=mine[id],s=small?' s':'';
+  return `<button class="vb want${s}${my&&my.level==='want'?' on':''}" data-v="want" data-id="${esc(id)}" aria-pressed="${!!(my&&my.level==='want')}">♥${small?'':' 想吃'}</button><button class="vb top${s}${my&&my.level==='top'?' on':''}" data-v="top" data-id="${esc(id)}" aria-pressed="${!!(my&&my.level==='top')}">★${small?'':' 最想'}</button>`;
+}
+
+/* ---------- 渲染 ---------- */
+function renderHead(){
+  const m=member(me);
+  $('#meChip').textContent=m?`我是：${m.name}  ▾`:'选择我是谁';
+  if(m){
+    const p=Object.values(livePicks(me));
+    const t=p.filter(x=>x.level==='top').length,w=p.length-t;
+    $('#quota').innerHTML=`<span>★ 最想吃 ${Math.min(t,cfg.topLimit)}/${cfg.topLimit}</span><span>♥ 想吃 ${Math.min(w,cfg.wantLimit)}/${cfg.wantLimit}</span>`;
+  }else $('#quota').innerHTML='';
+}
+function itemHTML(r,i,pop){
+  const pct=Math.min(100,r.waited/cfg.deadlineDays*100);
+  return `<article class="item${r.urgent?' urg':''}">
+    <div class="r1"><b data-dish="${esc(r.id)}">${esc(r.d.name)}</b>${r.d.cat?`<span class="tag">${esc(r.d.cat)}</span>`:''}${i<cfg.recCount?'<span class="tag g">推荐</span>':''}<span class="sc">${n1(r.score)} 分</span></div>
+    <div>${badges(r.id,r.d,pop)}</div>
+    <div class="meta"><span>★ ${r.top.length}</span><span>♥ ${r.want.length}</span>${avs([...new Set([...r.top,...r.want])])}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="r2"><span class="due">${dueText(r.left)}</span><button data-cook="${esc(r.id)}">做好了</button></div>
+  </article>`;
+}
+function renderRec(){
+  const list=ranked(),el=$('#recBody'),pop=popOrder();
+  if(!dishes.size&&!dishesLive){el.innerHTML='<div class="empty"><h2>加载中…</h2></div>';return}
+  if(!list.length){
+    el.innerHTML=`<div class="empty"><h2>还没有人点赞</h2><p>去「点菜」里选你最想吃的吧。</p><button data-tab="vote">去点菜</button></div>`;return;
+  }
+  const h=list[0],pct=Math.min(100,h.waited/cfg.deadlineDays*100);
+  const ids=[...new Set([...h.top,...h.want])];
+  el.innerHTML=`<div class="hero${h.urgent?' urg':''}">
+      <div class="lab">${h.urgent?'快到期，下一道先做它':'下一道就做它'}</div>
+      <h2 data-dish="${esc(h.id)}">${esc(h.d.name)}</h2>
+      <div>${badges(h.id,h.d,pop)}</div>
+      <div class="meta"><span>★ 最想吃 ${h.top.length}</span><span>♥ 想吃 ${h.want.length}</span>${avs(ids)}<span class="mut">${n1(h.score)} 分</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="r2"><span class="due">${dueText(h.left)}</span><button data-cook="${esc(h.id)}">做好了</button></div>
+    </div>
+    <p class="mut">共 ${list.length} 道菜有人点赞，按紧急程度和分数排序</p>
+    ${list.slice(1).map((r,i)=>itemHTML(r,i+1,pop)).join('')}`;
+}
+function renderVote(){
+  const all=[...dishes.entries()].filter(([,d])=>!d.archived);
+  const cats=['全部',...new Set(all.map(([,d])=>d.cat).filter(Boolean))];
+  if(!cats.includes(cat))cat='全部';
+  $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
+  $('#catList').innerHTML=[...new Set([...CATS,...cats.slice(1)])].map(c=>`<option value="${esc(c)}">`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  const mine=meOk()?livePicks(me):{};
+  const t=tally(),pop=popOrder();
+  $('#voteHint').textContent=meOk()?`★ 最想吃 最多 ${cfg.topLimit} 个，♥ 想吃 最多 ${cfg.wantLimit} 个。再点一次可以取消。`:'先在「设置」里选一下你是谁，才能点赞。';
+  const rows=all.filter(([,d])=>(cat==='全部'||d.cat===cat)&&(!q||String(d.name).toLowerCase().includes(q)))
+    .sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh'));
+  if(!all.length){$('#voteList').innerHTML='<div class="empty"><h2>菜单还是空的</h2><p>在下面加几道菜，或者让管理员批量导入。</p></div>';return}
+  $('#voteList').innerHTML=rows.map(([id,d])=>{
+    const r=t.get(id),others=r?[...new Set([...r.top,...r.want])].filter(x=>x!==me):[];
+    return `<div class="vrow"><div class="vinfo"><b data-dish="${esc(id)}">${esc(d.name)}</b> <small>${esc(d.cat||'')}</small><br>${badges(id,d,pop)}${others.length?'<br><small>也想吃：</small>'+avs(others):''}</div>
+      ${vbtns(id,mine,false)}</div>`;
+  }).join('')||'<p class="mut">没有找到这道菜</p>';
+}
+function renderRank(){
+  const arr=stats(),mine=meOk()?livePicks(me):{};
+  const vb=x=>x.d.archived?'<span></span><span></span>':vbtns(x.id,mine,true);
+  const pop=arr.filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts).slice(0,10),mx=pop[0]?pop[0].pts:1;
+  $('#lbPop').innerHTML=pop.map((x,i)=>`<div class="lb"><span class="n">${i+1}</span><span><b data-dish="${esc(x.id)}">${esc(x.d.name)}</b>${x.d.archived?' <small>已下架</small>':''}<small>累计 ★${x.top} ♥${x.want} · ${n1(x.pts)} 分</small></span>${vb(x)}<div class="bar"><i style="width:${x.pts/mx*100}%"></i></div></div>`).join('')||'<p class="mut">还没有点赞记录</p>';
+  const ck=arr.filter(x=>x.cooked>0).sort((a,b)=>b.cooked-a.cooked).slice(0,10),mc=ck[0]?ck[0].cooked:1;
+  $('#lbCook').innerHTML=ck.map((x,i)=>`<div class="lb"><span class="n">${i+1}</span><span><b data-dish="${esc(x.id)}">${esc(x.d.name)}</b><small>${x.cooked} 次 · 上次 ${fmt(x.d.lastCookedAt)}</small></span>${vb(x)}<div class="bar"><i style="width:${x.cooked/mc*100}%"></i></div></div>`).join('')||'<p class="mut">还没有做过的记录</p>';
+  $('#lbLog').innerHTML=cooks.slice(0,30).map(c=>{
+    const d=dishes.get(c.dishId),by=member(c.by);
+    const canUndo=isOwner&&d&&+d.lastCookedAt===+c.at;
+    return `<div class="log"><span class="d">${fmt(c.at)}</span><span class="x">${esc(c.name)} <small>★${+c.top||0} ♥${+c.want||0}${by?' · '+esc(by.name)+'记':''}</small></span>${canUndo?`<button class="ghost" data-undo="${esc(c.id)}">撤销</button>`:''}</div>`;
+  }).join('')||'<p class="mut">做好一道菜后会记在这里</p>';
+}
+function renderFamily(){
+  $('#meList').innerHTML=members().map(m=>`<button data-me="${esc(m.id)}" class="${m.id===me?'on':''}"><i class="av" style="background:${colorOf(m)}">${esc(String(m.name).slice(0,1))}</i>${esc(m.name)}</button>`).join('')||`<p class="mut">${isOwner?'还没有家庭成员，在下面「家庭成员」里添加。':'管理员还没有添加家庭成员。'}</p>`;
+  $('#ruleLock').textContent=isOwner?'（你是管理员，可以修改）':'（只有管理员能修改）';
+  for(const k of KEYS){const i=$('#r-'+k);i.disabled=!isOwner;if(!rulesDirty)i.value=cfg[k]}
+  $('#saveRules').hidden=!isOwner;
+  $('#memCard').hidden=!isOwner&&!members().length;
+  $('#addMem').hidden=!isOwner;
+  $('#memList').innerHTML=members().map(m=>`<div class="mrow">${av(m.id)}<span>${esc(m.name)}</span>${isOwner?`<button class="ghost" data-rmm="${esc(m.id)}">移除</button>`:''}</div>`).join('');
+  const all=[...dishes.entries()].filter(([,d])=>!d.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh'));
+  $('#dishAll').innerHTML=all.map(([id,d])=>`<button data-dish="${esc(id)}">${esc(d.name)}</button>`).join('')||'<p class="mut">菜单是空的</p>';
+}
+function render(){renderHead();renderRec();renderVote();renderMeals();renderRank();renderFamily()}
+
+function setView(v){
+  if(!['rec','vote','meals','rank','family'].includes(v))v='rec';
+  view=v;
+  for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
+  for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.tab===v);
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+
+/* ---------- 写入 ---------- */
+function guard(needLive){
+  if(!db){toast('还没连上数据，请稍后再试');return false}
+  if(!canWrite){toast('你目前只有查看权限，请让管理员把你设为可编辑');return false}
+  if(needLive&&!needLive()){toast('正在同步最新数据，请稍候');return false}
+  return true;
+}
+async function W(fn){
+  try{await fn();return true}
+  catch(e){
+    if(e&&e.code==='denied')toast('只有管理员能修改这一项');
+    else if(e&&e.code==='bad_key'){toast('家庭暗号失效了，请重新输入');showGate('暗号已更改，请重新输入')}
+    else if(e&&e.code==='quota_exceeded')toast('数据库满了，请联系管理员');
+    else toast('保存失败，请重试');
+    return false;
+  }
+}
+async function toggle(id,level){
+  if(!meOk()){toast('先选一下你是谁');setView('family');return}
+  if(!guard(()=>votesLive&&dishesLive))return;
+  const mine=livePicks(me),cur=mine[id];
+  if(cur&&cur.level===level)delete mine[id];
+  else{
+    const lim=level==='top'?cfg.topLimit:cfg.wantLimit;
+    const used=Object.entries(mine).filter(([k,v])=>k!==id&&v.level===level).length;
+    if(used>=lim){toast(level==='top'?`最想吃 已用完 ${lim}/${lim}，先取消一个`:`想吃 已用完 ${lim}/${lim}，先取消一个`);return}
+    mine[id]={level,at:cur?cur.at:Date.now()};
+  }
+  await W(()=>db.doc('votes/'+me).set({picks:mine,updatedAt:Date.now()}));
+}
+function picksBefore(id,at){
+  const r={top:[],want:[]};
+  for(const m of members()){const v=livePicks(m.id)[id];if(v&&v.at<=at)r[v.level].push(m.id)}
+  return r;
+}
+async function doCook(id,at,dd){
+  const d=dd||dishes.get(id),r=picksBefore(id,at),cid=uid('c');
+  await db.doc('cooks/'+cid).set({dishId:id,name:String(d.name),at,top:r.top.length,want:r.want.length,voters:[...new Set([...r.top,...r.want])],by:meOk()?me:'',prevLast:+d.lastCookedAt||0});
+  await db.doc('dishes/'+id).update({lastCookedAt:at,cookedCount:(+d.cookedCount||0)+1,totalTop:(+d.totalTop||0)+r.top.length,totalWant:(+d.totalWant||0)+r.want.length});
+  return cid;
+}
+async function undoCook(c){
+  const d=dishes.get(c.dishId);if(!d)return;
+  await db.doc('dishes/'+c.dishId).update({lastCookedAt:+c.prevLast||0,cookedCount:Math.max(0,(+d.cookedCount||0)-1),totalTop:Math.max(0,(+d.totalTop||0)-(+c.top||0)),totalWant:Math.max(0,(+d.totalWant||0)-(+c.want||0))});
+  await db.doc('cooks/'+c.id).delete();
+}
+async function cook(id){
+  if(!guard(()=>dishesLive&&votesLive))return;
+  const d=dishes.get(id);if(!d)return;
+  if(await W(()=>doCook(id,Date.now()))){closeSheet();toast(`「${d.name}」已记录，点赞清零`)}
+}
+async function undo(cid){
+  const c=cooks.find(x=>x.id===cid);if(!c||!isOwner)return;
+  if(!guard(()=>dishesLive))return;
+  if(await W(()=>undoCook(c)))toast('已撤销，之前的点赞恢复了');
+}
+
+/* ---------- 每日食谱 ---------- */
+const MEALS=[['b','早餐',8],['l','午餐',12],['d','晚餐',18]];
+const pad=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dstart=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const today=()=>dkey(Date.now());
+const WK='日一二三四五六';
+function dlabel(k){
+  const t=dstart(k),d=new Date(t),diff=Math.round((dstart(today())-t)/DAY);
+  return `${d.getMonth()+1}月${d.getDate()}日 周${WK[d.getDay()]}${diff===0?' · 今天':diff===1?' · 昨天':''}`;
+}
+function autoMeal(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<10.5?'b':h<15?'l':'d'}
+let mealDay=today(),mealSel=autoMeal(),lastToday=today(),calMonth=today().slice(0,7);
+const startDay=()=>{const v=String(cfg.startDate||'');return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v<=today()?v:today()};
+function renderCal(){
+  const [y,m]=calMonth.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate();
+  $('#cTitle').textContent=`${y}年${m}月`;
+  $('#cPrev').disabled=calMonth<=startDay().slice(0,7);
+  $('#cNext').disabled=calMonth>=today().slice(0,7);
+  const st=startDay(),td=today();
+  let h=[...'日一二三四五六'].map(w=>`<span class="wd">${w}</span>`).join('')+'<span></span>'.repeat(first.getDay());
+  for(let d=1;d<=days;d++){
+    const k=`${y}-${pad(m)}-${pad(d)}`,off=k<st||k>td;
+    const dots=MEALS.map(([mk])=>`<i class="${dayItems(k,mk).length?'on':''} ${mk}"></i>`).join('');
+    h+=`<button data-cal="${k}" class="${k===td?'td':''} ${k===mealDay?'sel':''}" ${off?'disabled':''} aria-label="${m}月${d}日">${d}<span class="dots">${off?'':dots}</span></button>`;
+  }
+  $('#cal').innerHTML=h;
+  $('#cStart').textContent=`从 ${st.slice(5).replace('-','月')}日 开始记录`;
+}
+const dayItems=(k,m)=>{const x=(meals.get(k)||{})[m];return Array.isArray(x)?x:[]};
+async function addToMeal(day,m,id,dd){
+  if(!meOk()){toast('先选一下你是谁');setView('family');return false}
+  if(!guard(()=>mealsLive&&dishesLive&&votesLive))return false;
+  const d=dishes.get(id)||dd;if(!d)return false;
+  const list=[...dayItems(day,m)];
+  if(list.some(x=>x.dishId===id)){toast('这顿已经记过「'+d.name+'」了');return false}
+  const st=dstart(day),lc=+d.lastCookedAt||0;
+  const at=day===today()?Date.now():st+MEALS.find(x=>x[0]===m)[2]*3600e3;
+  const already=lc>=st&&lc<st+DAY;
+  return W(async()=>{
+    let cookId='';
+    if(!already&&at>lc)cookId=await doCook(id,at,d);
+    list.push({dishId:id,name:String(d.name),at:Date.now(),by:me,cookId});
+    const cur=meals.get(day)||{};
+    await db.doc('meals/'+day).set({...cur,date:day,[m]:list,updatedAt:Date.now()});
+    toast(`已记到${dlabel(day).split(' ')[0]}${MEALS.find(x=>x[0]===m)[1]}：${d.name}`);
+  });
+}
+async function removeFromMeal(day,m,i){
+  if(!guard(()=>mealsLive&&dishesLive))return;
+  const list=[...dayItems(day,m)],it=list[i];if(!it)return;
+  list.splice(i,1);
+  await W(async()=>{
+    const cur=meals.get(day)||{};
+    await db.doc('meals/'+day).set({...cur,date:day,[m]:list,updatedAt:Date.now()});
+    const c=it.cookId&&cooks.find(x=>x.id===it.cookId),d=dishes.get(it.dishId);
+    if(c&&d&&+d.lastCookedAt===+c.at)await undoCook(c);
+    toast('已移除「'+it.name+'」');
+  });
+}
+function quickBtn(id,label,extra){
+  const inMeal=dayItems(mealDay,mealSel).some(x=>x.dishId===id);
+  return `<button data-qk="${esc(id)}" class="${inMeal?'in':''}">${esc(label)}${extra?`<small>${extra}</small>`:''}</button>`;
+}
+function renderMeals(){
+  $('#mDate').textContent=dlabel(mealDay);
+  $('#dNext').disabled=mealDay>=today();
+  $('#dPrev').disabled=mealDay<=startDay();
+  renderCal();
+  $('#mSeg').innerHTML=MEALS.map(([k,l])=>`<button data-ms="${k}" class="${k===mealSel?'on':''}">${l}</button>`).join('');
+  const rk=ranked().slice(0,8);
+  $('#qkRec').innerHTML=rk.map(r=>quickBtn(r.id,r.d.name,`★${r.top.length} ♥${r.want.length}`)).join('')+'<button class="more" data-msearch>搜索更多…</button>';
+  const rkIds=new Set(rk.map(r=>r.id));
+  const often=stats().filter(x=>!x.d.archived&&x.cooked>0&&!rkIds.has(x.id)).sort((a,b)=>b.cooked-a.cooked).slice(0,8);
+  $('#qkOften').innerHTML=often.map(x=>quickBtn(x.id,x.d.name,x.cooked+'次')).join('')||'<small class="mut">做过几次以后会出现在这里</small>';
+  $('#mealCards').innerHTML=MEALS.map(([k,l])=>{
+    const items=dayItems(mealDay,k);
+    return `<div class="meal"><div class="mh"><h3>${l}</h3><button class="ghost" data-madd="${k}">+ 添加</button></div>
+      <div class="mi">${items.map((it,i)=>`<span class="pill"><b data-dish="${esc(it.dishId)}">${esc(it.name)}</b><button data-mrm="${k}:${i}" aria-label="移除">×</button></span>`).join('')||'<small>还没记录</small>'}</div></div>`;
+  }).join('');
+  // 汇总：最近30天
+  const since=dstart(today())-29*DAY,days=[...meals.values()].filter(x=>x&&x.date&&dstart(x.date)>=since);
+  let nMeals=0,nDish=0;const cnt=new Map();
+  for(const x of days)for(const [k] of MEALS){const it=Array.isArray(x[k])?x[k]:[];if(it.length)nMeals++;nDish+=it.length;for(const i of it)cnt.set(i.name,(cnt.get(i.name)||0)+1)}
+  $('#mSum').innerHTML=`<div><b>${days.filter(x=>MEALS.some(([k])=>Array.isArray(x[k])&&x[k].length)).length}</b><small>记录天数</small></div><div><b>${nMeals}</b><small>顿饭</small></div><div><b>${nDish}</b><small>道菜</small></div>`;
+  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $('#mTop').textContent=top.length?'最近 30 天吃得最多：'+top.map(([n,c])=>`${n} ${c}次`).join('、'):'最近 30 天还没有记录';
+  $('#mSince').textContent=`从 ${dlabel(startDay()).split(' ')[0]} 开始，共记录 ${[...meals.values()].filter(x=>x&&x.date&&MEALS.some(([k])=>Array.isArray(x[k])&&x[k].length)).length} 天`;
+  const hist=[...meals.values()].filter(x=>x&&x.date&&MEALS.some(([k])=>Array.isArray(x[k])&&x[k].length)).sort((a,b)=>a.date<b.date?1:-1).slice(0,30);
+  $('#mHist').innerHTML=hist.map(x=>`<div class="hday" data-day="${esc(x.date)}"><div class="dt">${esc(dlabel(x.date))}</div>${MEALS.map(([k,l])=>{const it=Array.isArray(x[k])?x[k]:[];return it.length?`<p><b>${l}</b>${it.map(i=>esc(i.name)).join('、')}</p>`:''}).join('')}</div>`).join('');
+}
+function openMealSearch(){
+  const lab=MEALS.find(x=>x[0]===mealSel)[1];
+  openSheet(`<h3>记到${esc(dlabel(mealDay).split(' ')[0])}${lab}</h3>
+    <input id="ms" type="search" placeholder="搜菜名，或输入新菜名" autocomplete="off">
+    <div class="res" id="msRes"></div>
+    <div class="btns"><button class="ghost" data-close>完成</button></div>`);
+  const draw=()=>{
+    const q=$('#ms').value.trim(),ql=q.toLowerCase();
+    const inM=new Set(dayItems(mealDay,mealSel).map(x=>x.dishId));
+    const list=[...dishes.entries()].filter(([,d])=>!d.archived&&(!ql||String(d.name).toLowerCase().includes(ql))).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh')).slice(0,30);
+    $('#msRes').innerHTML=list.map(([id,d])=>`<button data-qk="${esc(id)}" class="${inM.has(id)?'in':''}">${inM.has(id)?'✓ ':''}${esc(d.name)} <small>${esc(d.cat||'')}</small></button>`).join('')
+      +(q&&!exists(q)?`<button id="msNew">+ 把「${esc(q)}」加进菜单并记录</button>`:'');
+    const nb=$('#msNew');
+    if(nb)nb.onclick=async()=>{
+      if(!guard(()=>dishesLive))return;
+      const id=uid('d'),nd=newDish(q.slice(0,40),'');
+      if(await W(()=>db.doc('dishes/'+id).set(nd))){await addToMeal(mealDay,mealSel,id,nd);$('#ms').value='';draw()}
+    };
+  };
+  $('#ms').addEventListener('input',draw);
+  openMealSearch.draw=draw;
+  draw();
+}
+function newDish(name,c){return {name,cat:c||'',note:'',createdAt:Date.now(),archived:false,lastCookedAt:0,cookedCount:0,totalTop:0,totalWant:0}}
+const exists=name=>[...dishes.values()].some(d=>!d.archived&&String(d.name).trim()===name);
+async function saveCfg(patch){
+  if(!isOwner){toast('只有管理员能修改');return false}
+  if(!guard(()=>cfgLive))return false;
+  const next={...DEF,...cfg,...patch};
+  return W(()=>db.doc('config/settings').set(next));
+}
+
+/* ---------- 弹层 ---------- */
+function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false}
+function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML=''}
+function askCook(id){
+  const d=dishes.get(id);if(!d)return;
+  const r=tally().get(id)||{top:[],want:[]};
+  openSheet(`<h3>「${esc(d.name)}」做好了？</h3>
+    <p>当前 ★ ${r.top.length}、♥ ${r.want.length} 会清零，并计入历史排行榜。顺便记到今天的哪一顿？</p>
+    <div class="seg">${MEALS.map(([k,l])=>`<button data-cm="${k}" class="${k===autoMeal()?'on':''}">${l}</button>`).join('')}</div>
+    <div class="btns"><button class="ghost" data-close>取消</button><button class="ghost" id="okCook">只标记做过</button></div>`);
+  $('#okCook').onclick=()=>cook(id);
+  for(const b of document.querySelectorAll('[data-cm]'))b.onclick=async()=>{if(await addToMeal(today(),b.dataset.cm,id))closeSheet()};
+}
+function openDish(id){
+  const d=dishes.get(id);if(!d)return;
+  const r=tally().get(id);
+  openSheet(`<h3>${esc(d.name)}</h3>
+    <p class="mut">${d.cat?esc(d.cat)+' · ':''}做过 ${+d.cookedCount||0} 次${d.lastCookedAt?' · 上次 '+fmt(d.lastCookedAt):''}${r?` · 当前 ★${r.top.length} ♥${r.want.length}`:''}</p>
+    <form id="dishForm" class="stack2">
+      <input id="dfName" value="${esc(d.name)}" maxlength="40" required aria-label="菜名">
+      <input id="dfCat" value="${esc(d.cat||'')}" list="catList" maxlength="12" placeholder="分类" aria-label="分类">
+      <textarea id="dfNote" rows="3" maxlength="400" placeholder="备注：做法要点、谁的拿手菜…" aria-label="备注">${esc(d.note||'')}</textarea>
+      <button>保存修改</button>
+    </form>
+    <div class="btns"><button class="ghost" data-close>关闭</button><button class="ghost" id="dfCook">记一次做过</button>${isOwner?'<button class="ghost" id="dfDel">下架这道菜</button>':''}</div>`);
+  $('#dishForm').onsubmit=async e=>{
+    e.preventDefault();if(!guard(()=>dishesLive))return;
+    const name=$('#dfName').value.trim();if(!name)return;
+    if(await W(()=>db.doc('dishes/'+id).update({name,cat:$('#dfCat').value.trim(),note:$('#dfNote').value.trim()}))){closeSheet();toast('已保存')}
+  };
+  $('#dfCook').onclick=()=>askCook(id);
+  const del=$('#dfDel');
+  if(del)del.onclick=()=>{
+    openSheet(`<h3>下架「${esc(d.name)}」？</h3><p>它会从菜单和推荐里消失，历史排行榜里还会保留。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okDel">确认下架</button></div>`);
+    $('#okDel').onclick=async()=>{if(!guard(()=>dishesLive))return;if(await W(()=>db.doc('dishes/'+id).update({archived:true}))){closeSheet();toast('已下架')}};
+  };
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-qk],[data-ms],[data-madd],[data-mrm],[data-msearch],[data-day],[data-tab],[data-cook],[data-dish],[data-v],[data-me],[data-cat],[data-undo],[data-rmm],[data-close]');
+  if(e.target.id==='sheet'){closeSheet();return}
+  if(!b)return;
+  const s=b.dataset;
+  if(s.qk){addToMeal(mealDay,mealSel,s.qk).then(()=>{if(openMealSearch.draw&&!$('#sheet').hidden)openMealSearch.draw()});return}
+  if(s.ms){mealSel=s.ms;renderMeals();return}
+  if(s.madd){mealSel=s.madd;renderMeals();openMealSearch();return}
+  if('msearch' in s){openMealSearch();return}
+  if(s.mrm){const [k,i]=s.mrm.split(':');removeFromMeal(mealDay,k,+i);return}
+  if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);renderMeals();window.scrollTo(0,0);return}
+  if(s.tab)setView(s.tab);
+  else if(s.cook)askCook(s.cook);
+  else if(s.v)toggle(s.id,s.v);
+  else if(s.dish)openDish(s.dish);
+  else if(s.me){me=s.me;store.set('fv-me',me);render();toast('好的，'+member(me).name);}
+  else if(s.cat){cat=s.cat;renderVote()}
+  else if(s.undo)undo(s.undo);
+  else if(s.rmm){const m=member(s.rmm);if(m)openSheet(`<h3>移除 ${esc(m.name)}？</h3><p>TA 的点赞不再计入推荐。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okRm">移除</button></div>`),$('#okRm').onclick=async()=>{if(await saveCfg({members:members().filter(x=>x.id!==m.id)})){closeSheet();toast('已移除')}}}
+  else if('close' in s)closeSheet();
+});
+$('#q').addEventListener('input',renderVote);
+const goDay=k=>{mealDay=k;calMonth=k.slice(0,7);renderMeals()};
+$('#dPrev').addEventListener('click',()=>{const k=dkey(dstart(mealDay)-DAY+3600e3);if(k>=startDay())goDay(k);else toast('记录从 '+startDay()+' 开始')});
+$('#dNext').addEventListener('click',()=>{if(mealDay<today())goDay(dkey(dstart(mealDay)+DAY+3600e3))});
+$('#cPrev').addEventListener('click',()=>{const [y,m]=calMonth.split('-').map(Number);const d=new Date(y,m-2,1);calMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderCal()});
+$('#cNext').addEventListener('click',()=>{const [y,m]=calMonth.split('-').map(Number);const d=new Date(y,m,1);calMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);renderCal()});
+$('#cToday').addEventListener('click',()=>{mealSel=autoMeal();goDay(today())});
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-cal]');if(b&&!b.disabled)goDay(b.dataset.cal)});
+$('#addDish').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#adName').value.trim(),c=$('#adCat').value.trim();
+  if(!name||!guard(()=>dishesLive))return;
+  if(exists(name)){toast('菜单里已经有这道菜了');return}
+  if(await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,c)))){$('#adName').value='';toast('已添加「'+name+'」')}
+});
+$('#batch').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!guard(()=>dishesLive))return;
+  const lines=$('#bt').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  let n=0;const seen=new Set();
+  for(const l of lines){
+    const [nm,c]=l.split(/\s*[\/｜|，,]\s*/);const name=(nm||'').trim().slice(0,40);
+    if(!name||exists(name)||seen.has(name))continue;seen.add(name);
+    if(!await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,(c||'').trim().slice(0,12)))))break;
+    n++;
+  }
+  if(n){$('#bt').value='';toast(`添加了 ${n} 道菜`)}else toast('没有新菜可添加');
+});
+$('#addMem').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#amName').value.trim();if(!name)return;
+  const ms=members();
+  if(ms.some(m=>m.name===name)){toast('已经有这个名字了');return}
+  const m={id:uid('m'),name,color:COLORS[ms.length%COLORS.length]};
+  if(await saveCfg({members:[...ms,m]})){$('#amName').value='';toast('已添加 '+name)}
+});
+$('#rules').addEventListener('input',()=>{rulesDirty=true});
+$('#rules').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p={};
+  for(const k of KEYS){const v=parseFloat($('#r-'+k).value);p[k]=Number.isFinite(v)&&v>=0?v:DEF[k]}
+  for(const k of ['topLimit','wantLimit','deadlineDays','urgentDays','recCount'])p[k]=Math.round(p[k]);
+  p.deadlineDays=Math.max(1,p.deadlineDays);p.recCount=Math.max(1,p.recCount);
+  if(await saveCfg(p)){rulesDirty=false;toast('规则已保存')}
+});
+window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
+setInterval(()=>{
+  const t=today();
+  if(t!==lastToday){if(mealDay===lastToday){mealDay=t;calMonth=t.slice(0,7);mealSel=autoMeal()}lastToday=t;renderMeals()}
+  renderRec();
+},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=today();if(t!==lastToday){if(mealDay===lastToday){mealDay=t;calMonth=t.slice(0,7)}lastToday=t}mealSel=mealDay===t?autoMeal():mealSel;render()}});
+
+/* ---------- 连接数据 ---------- */
+setView(location.hash.slice(1)||'rec');
+render();
+/* ---------- Google 表格数据连接 ---------- */
+const API='https://script.google.com/macros/s/AKfycbzcKJF_TqAFi9ntoDispJ_b7afqh-Fi-ayQ47KCNdfEKQ3dMvFivNunCway1nBY7hpU/exec';
+let KEY=store.get('fv-key')||'',role='',live=false,wseq=0,poller=null;
+const cache=new Map(),subs=new Set();
+const emit=()=>{for(const f of subs)f()};
+const segs=p=>p.split('/').length;
+function mergeObj(a,b){const o={...a};for(const k in b){const v=b[k];o[k]=v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k])?mergeObj(o[k],v):v}return o}
+function applyOps(ops){for(const o of ops){if(o.op==='delete')cache.delete(o.path);else if(o.op==='update'){if(cache.has(o.path))cache.set(o.path,mergeObj(cache.get(o.path),o.data))}else cache.set(o.path,o.data)}}
+async function call(url,opt){
+  let r;try{r=await fetch(url,opt)}catch(e){throw {code:'unavailable'}}
+  let j;try{j=await r.json()}catch(e){throw {code:'unavailable'}}
+  if(!j.ok)throw {code:j.error==='bad_key'?'bad_key':j.error==='admin_only'?'denied':'unavailable'};
+  return j;
+}
+async function pull(k){
+  const s=wseq,j=await call(API+'?key='+encodeURIComponent(k||KEY)+'&t='+Date.now());
+  if(k)return j;
+  role=j.role;
+  if(s!==wseq)return j;
+  cache.clear();for(const [p,d] of Object.entries(j.docs||{}))cache.set(p,d);
+  live=true;emit();return j;
+}
+async function send(ops){
+  wseq++;applyOps(JSON.parse(JSON.stringify(ops)));emit();
+  try{await call(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:KEY,ops})})}
+  catch(e){pull().catch(()=>{});throw e}
+}
+const snap=(p,d)=>({id:p.split('/').pop(),exists:d!==undefined,data:()=>d,metadata:{fromCache:!live,hasPendingWrites:false}});
+const shim={
+  doc(path){return {
+    set:d=>send([{op:'set',path,data:d}]),
+    update:d=>send([{op:'update',path,data:d}]),
+    delete:()=>send([{op:'delete',path}]),
+    onSnapshot(cb){const f=()=>cb(snap(path,cache.get(path)));subs.add(f);if(live)f();return()=>subs.delete(f)}
+  }},
+  collection(cp){let ob=null,lim=1e9;const q={
+    orderBy(f,d){ob=[f,d||'asc'];return q},limit(n){lim=n;return q},
+    onSnapshot(cb){const f=()=>{
+      let docs=[...cache.entries()].filter(([p])=>p.startsWith(cp+'/')&&segs(p)===segs(cp)+1).map(([p,d])=>snap(p,d));
+      if(ob){const [k,dir]=ob,m=dir==='desc'?-1:1;docs.sort((a,b)=>{const x=a.data()[k],y=b.data()[k];return x===y?0:(x>y?m:-m)})}
+      cb({docs:docs.slice(0,lim),metadata:{fromCache:!live}});
+    };subs.add(f);if(live)f();return()=>subs.delete(f)}
+  };return q}
+};
+function showGate(msg){$('#gate').hidden=false;$('#gateErr').textContent=msg||'';setTimeout(()=>$('#gateKey').focus(),50)}
+function renderAdmin(){
+  $('#admState').textContent=isOwner?'你已登录管理员，可以修改规则和家庭成员。':'改规则、管家庭成员、下架菜品需要管理员密码。';
+  $('#admForm').hidden=isOwner;$('#admOut').hidden=!isOwner;
+}
+async function useKey(k){
+  const j=await pull(k);
+  KEY=k;store.set('fv-key',k);role=j.role;
+  cache.clear();for(const [p,d] of Object.entries(j.docs||{}))cache.set(p,d);
+  live=true;isOwner=role==='admin';canWrite=true;
+  clearTimeout(timer);note('');emit();render();renderAdmin();
+  return j;
+}
+$('#gateForm').addEventListener('submit',async e=>{
+  e.preventDefault();const k=$('#gateKey').value.trim();if(!k)return;
+  $('#gateErr').textContent='正在核对…';
+  try{await useKey(k);$('#gate').hidden=true;$('#gateKey').value=''}
+  catch(x){$('#gateErr').textContent=x.code==='bad_key'?'暗号不对，再试一次':'连不上网络，请稍后再试'}
+});
+$('#admForm').addEventListener('submit',async e=>{
+  e.preventDefault();const k=$('#admKey').value.trim();if(!k)return;
+  try{const j=await pull(k);if(j.role!=='admin'){toast('这是家庭暗号，不是管理员密码');return}
+    await useKey(k);$('#admKey').value='';toast('已登录管理员')}
+  catch(x){toast(x.code==='bad_key'?'管理员密码不对':'连不上网络，请稍后再试')}
+});
+$('#admOut').addEventListener('click',()=>{store.set('fv-key','');KEY='';isOwner=false;renderAdmin();showGate('请输入家庭暗号')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)pull().catch(()=>{})});
+
+(async()=>{
+  db=shim;
+  const fail=()=>{};
+  db.doc('config/settings').onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};if(cfg.appName){const n=String(cfg.appName).slice(0,20);document.title=n;$('#appName').textContent=n;$('#appMeta').setAttribute('content',n)}if(!s.metadata.fromCache)cfgLive=true;render()},fail);
+  db.collection('dishes').onSnapshot(s=>{dishes=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)dishesLive=true;render()},fail);
+  db.collection('votes').onSnapshot(s=>{votes=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)votesLive=true;render()},fail);
+  db.collection('meals').orderBy('date','desc').limit(1000).onSnapshot(s=>{meals=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)mealsLive=true;renderMeals()},fail);
+  db.collection('cooks').orderBy('at','desc').limit(60).onSnapshot(s=>{cooks=s.docs.map(d=>({id:d.id,...d.data()}));renderRank()},fail);
+  renderAdmin();
+  if(!KEY){showGate();return}
+  timer=setTimeout(()=>note('正在连接家庭数据…网络慢的话请稍等'),10000);
+  try{await useKey(KEY)}
+  catch(x){clearTimeout(timer);if(x.code==='bad_key'){store.set('fv-key','');KEY='';showGate('暗号已更改，请重新输入')}else note('连不上家庭数据，请检查网络后下拉刷新')}
+  poller=setInterval(()=>{if(!document.hidden&&KEY)pull().catch(()=>{})},15000);
+})();
+}
+</script>
+</body>
+</html>
