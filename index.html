@@ -226,6 +226,7 @@ select{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;bord
 .mitem .mi1 b{font-size:17px}
 .mitem .met{text-align:right;font-weight:700;color:var(--red);font-size:15px;white-space:nowrap}
 .mitem .met small{display:block;color:var(--mut);font-weight:400}
+.mitem .mvb{display:flex;gap:4px;flex:none}
 .mitem .rk{width:22px;color:var(--mut);font-weight:700;text-align:right;flex:none}
 .mcat{font-family:"ZCOOL KuaiLe",sans-serif;font-size:20px;margin:18px 0 2px;color:var(--red)}
 details.card summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px}
@@ -284,7 +285,7 @@ details.card summary{cursor:pointer;min-height:32px;display:flex;align-items:cen
     <h2>规则 <small id="ruleLock"></small></h2>
     <form id="rules" class="rules">
       <label for="r-topLimit">每人「最想吃」个数</label><input id="r-topLimit" type="number" min="0" max="20" step="1">
-      <label for="r-wantLimit">每人「想吃」个数</label><input id="r-wantLimit" type="number" min="0" max="50" step="1">
+      <label for="r-wantLimit">每人「想吃」个数<small>填 0 表示不限</small></label><input id="r-wantLimit" type="number" min="0" max="50" step="1">
       <label for="r-deadlineDays">点赞后必须在几天内做<small>从这道菜收到的第一个赞算起</small></label><input id="r-deadlineDays" type="number" min="1" max="90" step="1">
       <label for="r-urgentDays">剩几天进入「紧急」<small>紧急的菜排在最前面</small></label><input id="r-urgentDays" type="number" min="0" max="30" step="1">
       <label for="r-wTop">★ 最想吃 的分值</label><input id="r-wTop" type="number" min="0" max="20" step="0.5">
@@ -397,7 +398,8 @@ nav button.on{color:var(--red)}
 <script>
 {
 const DAY=864e5;
-const DEF={topLimit:2,wantLimit:5,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
+const DEF={topLimit:2,wantLimit:0,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
+const WL=()=>+cfg.wantLimit>0?+cfg.wantLimit:Infinity;
 const KEYS=['topLimit','wantLimit','deadlineDays','urgentDays','wTop','wWant','wAge','recCount'];
 const COLORS=['#d8432b','#e08a1e','#3c8d5a','#2f6fb3','#8a4fb5','#c2417a','#5b6b73','#a0522d'];
 const CATS=['肉菜','素菜','凉菜','小吃','汤','主食','外卖'];
@@ -454,7 +456,7 @@ function tally(){
     const ent=Object.entries(livePicks(m.id)).sort((a,b)=>a[1].at-b[1].at);
     let nt=0,nw=0;
     for(const [did,v] of ent){
-      if(v.level==='top'){if(nt>=cfg.topLimit)continue;nt++}else{if(nw>=cfg.wantLimit)continue;nw++}
+      if(v.level==='top'){if(nt>=cfg.topLimit)continue;nt++}else{if(nw>=WL())continue;nw++}
       let r=t.get(did);if(!r){r={top:[],want:[],first:v.at};t.set(did,r)}
       r[v.level].push(m.id);r.first=Math.min(r.first,v.at);
     }
@@ -512,7 +514,7 @@ function renderHead(){
   if(m){
     const p=Object.values(livePicks(me));
     const t=p.filter(x=>x.level==='top').length,w=p.length-t;
-    $('#quota').innerHTML=`<span>★ 最想吃 ${Math.min(t,cfg.topLimit)}/${cfg.topLimit}</span><span>♥ 想吃 ${Math.min(w,cfg.wantLimit)}/${cfg.wantLimit}</span>`;
+    $('#quota').innerHTML=`<span>★ 最想吃 ${Math.min(t,cfg.topLimit)}/${cfg.topLimit}</span><span>♥ 想吃 ${WL()===Infinity?w:Math.min(w,WL())+'/'+WL()}</span>`;
   }else $('#quota').innerHTML='';
 }
 function itemHTML(r,i,pop){
@@ -581,7 +583,7 @@ function renderVote(){
   const q=$('#q').value.trim().toLowerCase();
   const mine=meOk()?livePicks(me):{};
   const t=tally(),pop=popOrder();
-  $('#voteHint').textContent=meOk()?`★ 最想吃 最多 ${cfg.topLimit} 个，♥ 想吃 最多 ${cfg.wantLimit} 个。再点一次可以取消。`:'先在「设置」里选一下你是谁，才能点赞。';
+  $('#voteHint').textContent=meOk()?`★ 最想吃 最多 ${cfg.topLimit} 个，♥ 想吃 ${WL()===Infinity?'不限个数':'最多 '+WL()+' 个'}。再点一次可以取消。`:'先在「设置」里选一下你是谁，才能点赞。';
   const rows=all.filter(([,d])=>(cat==='全部'||d.cat===cat)&&(!q||String(d.name).toLowerCase().includes(q)))
     .sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh'));
   if(!all.length){$('#voteList').innerHTML='<div class="empty"><h2>菜单还是空的</h2><p>去「菜单」里加几道菜。</p></div>';return}
@@ -600,7 +602,7 @@ function renderMenu(){
   const cats=['全部',...allCats(),...(arch?['已下架']:[])];
   if(!cats.includes(mcat))mcat='全部';
   $('#mcats').innerHTML=cats.map(c=>`<button data-mcat="${esc(c)}" class="${c===mcat?'on':''}">${esc(c)}${c==='已下架'?` (${arch})`:''}</button>`).join('');
-  const q=$('#mq').value.trim().toLowerCase(),now=Date.now();
+  const q=$('#mq').value.trim().toLowerCase(),now=Date.now(),mine=meOk()?livePicks(me):{};
   let rows=st.filter(x=>(mcat==='已下架'?x.d.archived:!x.d.archived)&&(mcat==='全部'||mcat==='已下架'||x.d.cat===mcat)&&(!q||String(x.d.name).toLowerCase().includes(q)));
   const nm=(a,b)=>String(a.d.name).localeCompare(String(b.d.name),'zh');
   const lc=x=>+x.d.lastCookedAt||0;
@@ -619,10 +621,10 @@ function renderMenu(){
   let lastCat=null,h='';
   rows.forEach((x,i)=>{
     if(msort==='cat'&&mcat==='全部'&&x.d.cat!==lastCat){lastCat=x.d.cat;h+=`<div class="mcat">${esc(x.d.cat||'未分类')}</div>`}
-    h+=`<div class="mitem" data-dish="${esc(x.id)}">${ranked?`<span class="rk">${i+1}</span>`:''}<div class="mi1"><b>${esc(x.d.name)}</b> ${msort!=='cat'||mcat!=='全部'?`<small>${esc(x.d.cat||'')}</small>`:''}<br><small class="mut">${x.cooked?`做过 ${x.cooked} 次 · 上次 ${fmt(lc(x))}`:'还没做过'}${x.top+x.want?` · 累计 ★${x.top} ♥${x.want}`:''}</small></div><span class="met">${met(x)}</span></div>`;
+    h+=`<div class="mitem" data-dish="${esc(x.id)}">${ranked?`<span class="rk">${i+1}</span>`:''}<div class="mi1"><b>${esc(x.d.name)}</b> ${msort!=='cat'||mcat!=='全部'?`<small>${esc(x.d.cat||'')}</small>`:''}<br><small class="mut">${x.cooked?`做过 ${x.cooked} 次 · 上次 ${fmt(lc(x))}`:'还没做过'}${x.top+x.want?` · 累计 ★${x.top} ♥${x.want}`:''}</small></div><span class="met">${met(x)}</span>${x.d.archived?'':`<span class="mvb">${vbtns(x.id,mine,true)}</span>`}</div>`;
   });
   $('#menuList').innerHTML=h||'<p class="mut">没有找到菜</p>';
-  $('#mHint').textContent=`共 ${st.filter(x=>!x.d.archived).length} 道菜。点菜名可以修改、记录做过${isOwner?'、下架':''}。`;
+  $('#mHint').textContent=`共 ${st.filter(x=>!x.d.archived).length} 道菜。右边 ♥ / ★ 可以直接点赞，点菜名可以修改、记录做过${isOwner?'、下架':''}。`;
 }
 function renderFamily(){
   $('#meList').innerHTML=members().map(m=>`<button data-me="${esc(m.id)}" class="${m.id===me?'on':''}"><i class="av" style="background:${colorOf(m)}">${esc(String(m.name).slice(0,1))}</i>${esc(m.name)}</button>`).join('')||`<p class="mut">${isOwner?'还没有家庭成员，在下面「家庭成员」里添加。':'管理员还没有添加家庭成员。'}</p>`;
@@ -668,7 +670,7 @@ async function toggle(id,level){
   const mine=livePicks(me),cur=mine[id];
   if(cur&&cur.level===level)delete mine[id];
   else{
-    const lim=level==='top'?cfg.topLimit:cfg.wantLimit;
+    const lim=level==='top'?cfg.topLimit:WL();
     const used=Object.entries(mine).filter(([k,v])=>k!==id&&v.level===level).length;
     if(used>=lim){toast(level==='top'?`最想吃 已用完 ${lim}/${lim}，先取消一个`:`想吃 已用完 ${lim}/${lim}，先取消一个`);return}
     mine[id]={level,at:cur?cur.at:Date.now()};
