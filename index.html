@@ -136,14 +136,7 @@ select{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;bord
   </div>
   <p class="mut" id="voteHint"></p>
   <div id="voteList"></div>
-  <form id="addDish" class="card">
-    <h2>加一道菜</h2>
-    <div class="frm">
-      <input id="adName" placeholder="菜名，如 红烧肉" required maxlength="40">
-      <div class="catpick"><select id="adCat" aria-label="分类"></select><input id="adCatNew" placeholder="新分类名" maxlength="12" aria-label="新分类名" hidden></div>
-      <button>添加</button>
-    </div>
-  </form>
+  <p class="mut" style="text-align:center;margin:20px 0 8px">菜单里没有想吃的？<a href="#menu" data-tab="menu" style="color:var(--red);font-weight:600">去「菜单」添加</a></p>
 </section>
 
 <style>
@@ -227,10 +220,40 @@ select{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;bord
   </div>
 </section>
 
-<section id="v-rank" class="view" hidden>
-  <div class="card"><h2>最受欢迎</h2><p class="mut">累计点赞分（历史 + 当前）。右边的 ♥ / ★ 可以直接点赞</p><div id="lbPop"></div></div>
-  <div class="card"><h2>做得最多</h2><div id="lbCook"></div></div>
-  <div class="card"><h2>最近做过</h2><div id="lbLog"></div></div>
+<style>
+.mitem{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mitem .mi1{flex:1}
+.mitem .mi1 b{font-size:17px}
+.mitem .met{text-align:right;font-weight:700;color:var(--red);font-size:15px;white-space:nowrap}
+.mitem .met small{display:block;color:var(--mut);font-weight:400}
+.mitem .rk{width:22px;color:var(--mut);font-weight:700;text-align:right;flex:none}
+.mcat{font-family:"ZCOOL KuaiLe",sans-serif;font-size:20px;margin:18px 0 2px;color:var(--red)}
+details.card summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px}
+.sortl{font-size:13px;color:var(--mut);margin-right:2px;align-self:center;flex:none}
+</style>
+<section id="v-menu" class="view" hidden>
+  <form id="addDish" class="card">
+    <h2>加一道菜</h2>
+    <div class="frm">
+      <input id="adName" placeholder="菜名，如 红烧肉" required maxlength="40">
+      <div class="catpick"><select id="adCat" aria-label="分类"></select><input id="adCatNew" placeholder="新分类名" maxlength="12" aria-label="新分类名" hidden></div>
+      <button>添加</button>
+    </div>
+  </form>
+  <details class="card">
+    <summary><b>批量添加</b> <small>一行一道菜，可写「菜名 / 分类」</small></summary>
+    <form id="batch" style="margin-top:10px">
+      <textarea id="bt" rows="5" placeholder="红烧肉 / 肉菜&#10;拍黄瓜 / 凉菜&#10;紫菜蛋花汤 / 汤" aria-label="批量添加"></textarea>
+      <button style="margin-top:8px">全部添加</button>
+    </form>
+  </details>
+  <div class="tools">
+    <input id="mq" type="search" placeholder="搜菜名" autocomplete="off">
+    <div id="msort" class="chips"></div>
+    <div id="mcats" class="chips"></div>
+  </div>
+  <p class="mut" id="mHint">点菜名可以修改、记录做过，或下架。</p>
+  <div id="menuList"></div>
 </section>
 
 <style>
@@ -283,16 +306,6 @@ select{font:inherit;font-size:16px;color:inherit;width:100%;min-height:44px;bord
     </form>
   </div>
 
-  <div class="card">
-    <h2>菜单库</h2>
-    <p class="mut">点菜名可以修改、记一次做过，或下架。</p>
-    <div id="dishAll" class="dl"></div>
-    <form id="batch" style="margin-top:14px">
-      <label for="bt"><b>批量添加</b> <small>一行一道菜，可写「菜名 / 分类」</small></label>
-      <textarea id="bt" rows="5" placeholder="红烧肉 / 荤菜&#10;番茄炒蛋 / 家常菜&#10;紫菜蛋花汤 / 汤"></textarea>
-      <button style="margin-top:8px">全部添加</button>
-    </form>
-  </div>
 
   <div class="card">
     <h2>家庭照片</h2>
@@ -353,10 +366,10 @@ nav button.on{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:15px;max-width:90vw}
 </style>
 <nav>
-  <button data-tab="rec" class="on"><b>★</b>推荐</button>
+  <button data-tab="rec" class="on"><b>⌂</b>首页</button>
   <button data-tab="vote"><b>♥</b>点菜</button>
   <button data-tab="meals"><b>▤</b>食谱</button>
-  <button data-tab="rank"><b>▲</b>排行</button>
+  <button data-tab="menu"><b>☰</b>菜单</button>
   <button data-tab="family"><b>⚙</b>设置</button>
 </nav>
 <div id="sheet" hidden><div id="sheetBody"></div></div>
@@ -509,26 +522,20 @@ function itemHTML(r,i,pop){
     <div>${badges(r.id,r.d,pop)}</div>
     <div class="meta"><span>★ ${r.top.length}</span><span>♥ ${r.want.length}</span>${avs([...new Set([...r.top,...r.want])])}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="r2"><span class="due">${dueText(r.left)}</span><button data-cook="${esc(r.id)}">做好了</button></div>
+    <div class="r2"><span class="due">${dueText(r.left)}</span></div>
   </article>`;
 }
-let mode=store.get('fv-mode')==='chef'?'chef':'eat',chefMeal=null;
+let mode=store.get('fv-mode')==='chef'?'chef':'eat';
 function renderChef(list,el){
-  const td=today();if(!chefMeal)chefMeal=autoMeal();
-  const meals3=MEALS.map(([k,l])=>{const it=dayItems(td,k);return `<div class="tl"><b>${l}</b>${it.length?it.map((i,x)=>`<span class="pill"><b data-dish="${esc(i.dishId)}">${esc(i.name)}</b><button data-crm="${k}:${x}" aria-label="移除">×</button></span>`).join(''):'<span class="mut">还没记</span>'}</div>`}).join('');
-  const inM=new Set(dayItems(td,chefMeal).map(x=>x.dishId));
-  const qk=(id,label,extra)=>`<button data-cq="${esc(id)}" class="${inM.has(id)?'in':''}">${esc(label)}${extra?`<small>${extra}</small>`:''}</button>`;
-  const recIds=new Set(list.slice(0,8).map(r=>r.id));
-  const often=stats().filter(x=>!x.d.archived&&x.cooked>0&&!recIds.has(x.id)).sort((a,b)=>b.cooked-a.cooked).slice(0,6);
-  const quick=`<div class="seg">${MEALS.map(([k,l])=>`<button data-cm2="${k}" class="${k===chefMeal?'on':''}">记到${l}</button>`).join('')}</div>
-    <div class="qk">${list.slice(0,8).map(r=>qk(r.id,r.d.name,`★${r.top.length} ♥${r.want.length}`)).join('')}${often.map(x=>qk(x.id,x.d.name,x.cooked+'次')).join('')}<button class="more" data-cqs>搜索更多…</button></div>`;
-  const top=list.slice(0,Math.max(cfg.recCount,3)),rest=list.slice(top.length),am=autoMeal();
+  const td=today();
+  const meals3=MEALS.map(([k,l])=>{const it=dayItems(td,k);return `<div class="tl"><b>${l}</b>${it.length?it.map(i=>`<span class="pill" style="padding-right:12px"><b data-dish="${esc(i.dishId)}">${esc(i.name)}</b></span>`).join(''):'<span class="mut">还没记</span>'}</div>`}).join('');
+  const top=list.slice(0,Math.max(cfg.recCount,3)),rest=list.slice(top.length);
   const who=r=>[...r.top.map(id=>[id,'★']),...r.want.map(id=>[id,'♥'])].map(([id,s])=>{const m=member(id);return m?`<span>${av(id)}${esc(m.name)} ${s}</span>`:''}).join('');
   const card=r=>`<div class="ck${r.urgent?' urg':''}">
       <div class="r1"><b data-dish="${esc(r.id)}">${esc(r.d.name)}</b>${r.d.cat?`<span class="tag">${esc(r.d.cat)}</span>`:''}<span class="sc">${dueText(r.left)}</span></div>
       <div class="who">${who(r)}</div>
       ${r.d.note?`<small>${esc(r.d.note)}</small>`:''}
-      <div class="seg">${MEALS.map(([k,l])=>`<button data-chefcook="${esc(r.id)}" data-m="${k}" class="${k===am?'on':''}">做了·记${l}</button>`).join('')}</div>
+      <div class="r2"><span></span><button data-rec="${esc(r.id)}">做了，去记录</button></div>
     </div>`;
   const people=members().map(m=>{
     const p=Object.entries(livePicks(m.id)).filter(([id])=>dishes.get(id)).sort((a,b)=>(a[1].level===b[1].level?a[1].at-b[1].at:a[1].level==='top'?-1:1));
@@ -537,7 +544,7 @@ function renderChef(list,el){
   }).join('');
   el.innerHTML=`<div class="chef">
     <div class="todayline"><h3 style="margin:0 0 6px">今天做了什么</h3>${meals3}
-      <div style="margin-top:10px"><small>点一下就记录，可以连点多道</small>${quick}</div></div>
+      <button data-gotoday style="width:100%;margin-top:10px">去「食谱」记录今天的菜</button></div>
     <h3>建议先做这几道</h3>
     ${top.length?top.map(card).join(''):'<p class="mut">还没有人点赞，可以看看下面每个人的心愿，或者自由发挥。</p>'}
     <h3>每个人想吃什么</h3>
@@ -561,7 +568,7 @@ function renderRec(){
       <div>${badges(h.id,h.d,pop)}</div>
       <div class="meta"><span>★ 最想吃 ${h.top.length}</span><span>♥ 想吃 ${h.want.length}</span>${avs(ids)}<span class="mut">${n1(h.score)} 分</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="r2"><span class="due">${dueText(h.left)}</span><button data-cook="${esc(h.id)}">做好了</button></div>
+      <div class="r2"><span class="due">${dueText(h.left)}</span></div>
     </div>
     <p class="mut">共 ${list.length} 道菜有人点赞，按紧急程度和分数排序</p>
     ${list.slice(1).map((r,i)=>itemHTML(r,i+1,pop)).join('')}`;
@@ -571,32 +578,51 @@ function renderVote(){
   const cats=['全部',...new Set(all.map(([,d])=>d.cat).filter(Boolean))];
   if(!cats.includes(cat))cat='全部';
   $('#cats').innerHTML=cats.map(c=>`<button data-cat="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
-  const ac=$('#adCat');if(document.activeElement!==ac){const v=ac.value;ac.innerHTML=catOptions('');if(v&&[...ac.options].some(o=>o.value===v))ac.value=v}
   const q=$('#q').value.trim().toLowerCase();
   const mine=meOk()?livePicks(me):{};
   const t=tally(),pop=popOrder();
   $('#voteHint').textContent=meOk()?`★ 最想吃 最多 ${cfg.topLimit} 个，♥ 想吃 最多 ${cfg.wantLimit} 个。再点一次可以取消。`:'先在「设置」里选一下你是谁，才能点赞。';
   const rows=all.filter(([,d])=>(cat==='全部'||d.cat===cat)&&(!q||String(d.name).toLowerCase().includes(q)))
     .sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh'));
-  if(!all.length){$('#voteList').innerHTML='<div class="empty"><h2>菜单还是空的</h2><p>在下面加几道菜，或者让管理员批量导入。</p></div>';return}
+  if(!all.length){$('#voteList').innerHTML='<div class="empty"><h2>菜单还是空的</h2><p>去「菜单」里加几道菜。</p></div>';return}
   $('#voteList').innerHTML=rows.map(([id,d])=>{
     const r=t.get(id),others=r?[...new Set([...r.top,...r.want])].filter(x=>x!==me):[];
     return `<div class="vrow"><div class="vinfo"><b data-dish="${esc(id)}">${esc(d.name)}</b> <small>${esc(d.cat||'')}</small><br>${badges(id,d,pop)}${others.length?'<br><small>也想吃：</small>'+avs(others):''}</div>
       ${vbtns(id,mine,false)}</div>`;
   }).join('')||'<p class="mut">没有找到这道菜</p>';
 }
-function renderRank(){
-  const arr=stats(),mine=meOk()?livePicks(me):{};
-  const vb=x=>x.d.archived?'<span></span><span></span>':vbtns(x.id,mine,true);
-  const pop=arr.filter(x=>x.pts>0).sort((a,b)=>b.pts-a.pts).slice(0,10),mx=pop[0]?pop[0].pts:1;
-  $('#lbPop').innerHTML=pop.map((x,i)=>`<div class="lb"><span class="n">${i+1}</span><span><b data-dish="${esc(x.id)}">${esc(x.d.name)}</b>${x.d.archived?' <small>已下架</small>':''}<small>累计 ★${x.top} ♥${x.want} · ${n1(x.pts)} 分</small></span>${vb(x)}<div class="bar"><i style="width:${x.pts/mx*100}%"></i></div></div>`).join('')||'<p class="mut">还没有点赞记录</p>';
-  const ck=arr.filter(x=>x.cooked>0).sort((a,b)=>b.cooked-a.cooked).slice(0,10),mc=ck[0]?ck[0].cooked:1;
-  $('#lbCook').innerHTML=ck.map((x,i)=>`<div class="lb"><span class="n">${i+1}</span><span><b data-dish="${esc(x.id)}">${esc(x.d.name)}</b><small>${x.cooked} 次 · 上次 ${fmt(x.d.lastCookedAt)}</small></span>${vb(x)}<div class="bar"><i style="width:${x.cooked/mc*100}%"></i></div></div>`).join('')||'<p class="mut">还没有做过的记录</p>';
-  $('#lbLog').innerHTML=cooks.slice(0,30).map(c=>{
-    const d=dishes.get(c.dishId),by=member(c.by);
-    const canUndo=isOwner&&d&&+d.lastCookedAt===+c.at;
-    return `<div class="log"><span class="d">${fmt(c.at)}</span><span class="x">${esc(c.name)} <small>★${+c.top||0} ♥${+c.want||0}${by?' · '+esc(by.name)+'记':''}</small></span>${canUndo?`<button class="ghost" data-undo="${esc(c.id)}">撤销</button>`:''}</div>`;
-  }).join('')||'<p class="mut">做好一道菜后会记在这里</p>';
+let msort='cat',mcat='全部';
+const SORTS=[['cat','按分类'],['pop','人气'],['cooked','做得最多'],['old','好久没做'],['new','新加的']];
+function renderMenu(){
+  const ac=$('#adCat');if(document.activeElement!==ac){const v=ac.value;ac.innerHTML=catOptions('');if(v&&[...ac.options].some(o=>o.value===v))ac.value=v}
+  $('#msort').innerHTML='<span class="sortl">排序</span>'+SORTS.map(([k,l])=>`<button data-msort="${k}" class="${k===msort?'on':''}">${l}</button>`).join('');
+  const st=stats(),arch=st.filter(x=>x.d.archived).length;
+  const cats=['全部',...allCats(),...(arch?['已下架']:[])];
+  if(!cats.includes(mcat))mcat='全部';
+  $('#mcats').innerHTML=cats.map(c=>`<button data-mcat="${esc(c)}" class="${c===mcat?'on':''}">${esc(c)}${c==='已下架'?` (${arch})`:''}</button>`).join('');
+  const q=$('#mq').value.trim().toLowerCase(),now=Date.now();
+  let rows=st.filter(x=>(mcat==='已下架'?x.d.archived:!x.d.archived)&&(mcat==='全部'||mcat==='已下架'||x.d.cat===mcat)&&(!q||String(x.d.name).toLowerCase().includes(q)));
+  const nm=(a,b)=>String(a.d.name).localeCompare(String(b.d.name),'zh');
+  const lc=x=>+x.d.lastCookedAt||0;
+  if(msort==='pop')rows.sort((a,b)=>b.pts-a.pts||nm(a,b));
+  else if(msort==='cooked')rows.sort((a,b)=>b.cooked-a.cooked||nm(a,b));
+  else if(msort==='old')rows.sort((a,b)=>lc(a)-lc(b)||nm(a,b));
+  else if(msort==='new')rows.sort((a,b)=>(+b.d.createdAt||0)-(+a.d.createdAt||0));
+  else {const ci=c=>{const i=cats.indexOf(c);return i<0?99:i};rows.sort((a,b)=>ci(a.d.cat||'')-ci(b.d.cat||'')||nm(a,b))}
+  const met=x=>{
+    if(msort==="pop")return `${n1(x.pts)}<small>分</small>`;
+    if(msort==='cooked')return `${x.cooked} 次<small>${lc(x)?'上次 '+fmt(lc(x)):'还没做过'}</small>`;
+    if(msort==='old')return lc(x)?`${Math.floor((now-lc(x))/DAY)} 天<small>没做了</small>`:'<small>还没做过</small>';
+    return '';
+  };
+  const ranked=msort==='pop'||msort==='cooked';
+  let lastCat=null,h='';
+  rows.forEach((x,i)=>{
+    if(msort==='cat'&&mcat==='全部'&&x.d.cat!==lastCat){lastCat=x.d.cat;h+=`<div class="mcat">${esc(x.d.cat||'未分类')}</div>`}
+    h+=`<div class="mitem" data-dish="${esc(x.id)}">${ranked?`<span class="rk">${i+1}</span>`:''}<div class="mi1"><b>${esc(x.d.name)}</b> ${msort!=='cat'||mcat!=='全部'?`<small>${esc(x.d.cat||'')}</small>`:''}<br><small class="mut">${x.cooked?`做过 ${x.cooked} 次 · 上次 ${fmt(lc(x))}`:'还没做过'}${x.top+x.want?` · 累计 ★${x.top} ♥${x.want}`:''}</small></div><span class="met">${met(x)}</span></div>`;
+  });
+  $('#menuList').innerHTML=h||'<p class="mut">没有找到菜</p>';
+  $('#mHint').textContent=`共 ${st.filter(x=>!x.d.archived).length} 道菜。点菜名可以修改、记录做过${isOwner?'、下架':''}。`;
 }
 function renderFamily(){
   $('#meList').innerHTML=members().map(m=>`<button data-me="${esc(m.id)}" class="${m.id===me?'on':''}"><i class="av" style="background:${colorOf(m)}">${esc(String(m.name).slice(0,1))}</i>${esc(m.name)}</button>`).join('')||`<p class="mut">${isOwner?'还没有家庭成员，在下面「家庭成员」里添加。':'管理员还没有添加家庭成员。'}</p>`;
@@ -606,13 +632,12 @@ function renderFamily(){
   $('#memCard').hidden=!isOwner&&!members().length;
   $('#addMem').hidden=!isOwner;
   $('#memList').innerHTML=members().map(m=>`<div class="mrow">${av(m.id)}<span>${esc(m.name)}</span>${isOwner?`<button class="ghost" data-rmm="${esc(m.id)}">移除</button>`:''}</div>`).join('');
-  const all=[...dishes.entries()].filter(([,d])=>!d.archived).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'zh'));
-  $('#dishAll').innerHTML=all.map(([id,d])=>`<button data-dish="${esc(id)}">${esc(d.name)}</button>`).join('')||'<p class="mut">菜单是空的</p>';
 }
-function render(){renderHead();renderRec();renderVote();renderMeals();renderRank();renderFamily()}
+function render(){renderHead();renderRec();renderVote();renderMeals();renderMenu();renderFamily()}
 
 function setView(v){
-  if(!['rec','vote','meals','rank','family'].includes(v))v='rec';
+  if(v==='rank')v='menu';
+  if(!['rec','vote','meals','menu','family'].includes(v))v='rec';
   view=v;
   for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.tab===v);
@@ -666,17 +691,6 @@ async function undoCook(c){
   await db.doc('dishes/'+c.dishId).update({lastCookedAt:+c.prevLast||0,cookedCount:Math.max(0,(+d.cookedCount||0)-1),totalTop:Math.max(0,(+d.totalTop||0)-(+c.top||0)),totalWant:Math.max(0,(+d.totalWant||0)-(+c.want||0))});
   await db.doc('cooks/'+c.id).delete();
 }
-async function cook(id){
-  if(!guard(()=>dishesLive&&votesLive))return;
-  const d=dishes.get(id);if(!d)return;
-  if(await W(()=>doCook(id,Date.now()))){closeSheet();toast(`「${d.name}」已记录，点赞清零`)}
-}
-async function undo(cid){
-  const c=cooks.find(x=>x.id===cid);if(!c||!isOwner)return;
-  if(!guard(()=>dishesLive))return;
-  if(await W(()=>undoCook(c)))toast('已撤销，之前的点赞恢复了');
-}
-
 /* ---------- 每日食谱 ---------- */
 const MEALS=[['b','早餐',8],['l','午餐',12],['d','晚餐',18]];
 const pad=n=>String(n).padStart(2,'0');
@@ -803,15 +817,17 @@ async function saveCfg(patch){
 /* ---------- 弹层 ---------- */
 function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false}
 function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML=''}
-function askCook(id){
+function goRecord(id){
   const d=dishes.get(id);if(!d)return;
+  mealDay=today();calMonth=mealDay.slice(0,7);mealSel=autoMeal();
+  setView('meals');renderMeals();
   const r=tally().get(id)||{top:[],want:[]};
-  openSheet(`<h3>「${esc(d.name)}」做好了？</h3>
-    <p>当前 ★ ${r.top.length}、♥ ${r.want.length} 会清零，并计入历史排行榜。顺便记到今天的哪一顿？</p>
-    <div class="seg">${MEALS.map(([k,l])=>`<button data-cm="${k}" class="${k===autoMeal()?'on':''}">${l}</button>`).join('')}</div>
-    <div class="btns"><button class="ghost" data-close>取消</button><button class="ghost" id="okCook">只标记做过</button></div>`);
-  $('#okCook').onclick=()=>cook(id);
-  for(const b of document.querySelectorAll('[data-cm]'))b.onclick=async()=>{if(await addToMeal(today(),b.dataset.cm,id))closeSheet()};
+  const inDay=MEALS.filter(([k])=>dayItems(mealDay,k).some(x=>x.dishId===id)).map(x=>x[1]);
+  openSheet(`<h3>记录「${esc(d.name)}」</h3>
+    <p class="mut">${esc(dlabel(mealDay))} · 记到哪一顿？${r.top.length+r.want.length?`记录后 ★${r.top.length} ♥${r.want.length} 会清零。`:''}${inDay.length?'<br>今天已经记在：'+inDay.join('、'):''}</p>
+    <div class="seg">${MEALS.map(([k,l])=>`<button data-gr="${k}" class="${k===mealSel?'on':''}">${l}</button>`).join('')}</div>
+    <div class="btns"><button class="ghost" data-close>取消</button></div>`);
+  for(const b of document.querySelectorAll('[data-gr]'))b.onclick=async()=>{mealSel=b.dataset.gr;if(await addToMeal(mealDay,mealSel,id)){closeSheet();renderMeals()}};
 }
 function openDish(id){
   const d=dishes.get(id);if(!d)return;
@@ -824,24 +840,25 @@ function openDish(id){
       <textarea id="dfNote" rows="3" maxlength="400" placeholder="备注：做法要点、谁的拿手菜…" aria-label="备注">${esc(d.note||'')}</textarea>
       <button>保存修改</button>
     </form>
-    <div class="btns"><button class="ghost" data-close>关闭</button><button class="ghost" id="dfCook">记一次做过</button>${isOwner?'<button class="ghost" id="dfDel">下架这道菜</button>':''}</div>`);
+    <div class="btns"><button class="ghost" data-close>关闭</button>${d.archived?(isOwner?'<button class="ghost" id="dfBack">重新上架</button>':''):`<button class="ghost" id="dfCook">做了，去记录</button>${isOwner?'<button class="ghost" id="dfDel">下架这道菜</button>':''}`}</div>`);
   bindCat('#dfCat','#dfCatNew');
   $('#dishForm').onsubmit=async e=>{
     e.preventDefault();if(!guard(()=>dishesLive))return;
     const name=$('#dfName').value.trim();if(!name)return;
     if(await W(()=>db.doc('dishes/'+id).update({name,cat:catVal('#dfCat','#dfCatNew'),note:$('#dfNote').value.trim()}))){closeSheet();toast('已保存')}
   };
-  $('#dfCook').onclick=()=>askCook(id);
+  if($('#dfCook'))$('#dfCook').onclick=()=>goRecord(id);
+  if($('#dfBack'))$('#dfBack').onclick=async()=>{if(!guard(()=>dishesLive))return;if(await W(()=>db.doc('dishes/'+id).update({archived:false}))){closeSheet();toast('已重新上架')}};
   const del=$('#dfDel');
   if(del)del.onclick=()=>{
-    openSheet(`<h3>下架「${esc(d.name)}」？</h3><p>它会从菜单和推荐里消失，历史排行榜里还会保留。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okDel">确认下架</button></div>`);
+    openSheet(`<h3>下架「${esc(d.name)}」？</h3><p>它会从点菜和推荐里消失，食谱记录会保留；在「菜单 → 已下架」里可以重新上架。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okDel">确认下架</button></div>`);
     $('#okDel').onclick=async()=>{if(!guard(()=>dishesLive))return;if(await W(()=>db.doc('dishes/'+id).update({archived:true}))){closeSheet();toast('已下架')}};
   };
 }
 
 /* ---------- 事件 ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-cm2],[data-cq],[data-cqs],[data-crm],[data-mode],[data-chefcook],[data-qk],[data-ms],[data-madd],[data-mrm],[data-msearch],[data-day],[data-tab],[data-cook],[data-dish],[data-v],[data-me],[data-cat],[data-undo],[data-rmm],[data-close]');
+  const b=e.target.closest('[data-rec],[data-gotoday],[data-msort],[data-mcat],[data-mode],[data-qk],[data-ms],[data-madd],[data-mrm],[data-msearch],[data-day],[data-tab],[data-dish],[data-v],[data-me],[data-cat],[data-rmm],[data-close]');
   if(e.target.id==='sheet'){closeSheet();return}
   if(!b)return;
   const s=b.dataset;
@@ -852,22 +869,20 @@ document.addEventListener('click',e=>{
   if(s.mrm){const [k,i]=s.mrm.split(':');removeFromMeal(mealDay,k,+i);return}
   if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);renderMeals();window.scrollTo(0,0);return}
   if(s.mode){mode=s.mode;store.set('fv-mode',mode);renderRec();return}
-  if(s.chefcook){addToMeal(today(),s.m,s.chefcook);return}
-  if(s.cm2){chefMeal=s.cm2;renderRec();return}
-  if(s.cq){addToMeal(today(),chefMeal,s.cq);return}
-  if('cqs' in s){mealDay=today();mealSel=chefMeal;calMonth=mealDay.slice(0,7);openMealSearch();return}
-  if(s.crm){const [k,i]=s.crm.split(':');removeFromMeal(today(),k,+i);return}
-  if(s.tab)setView(s.tab);
-  else if(s.cook)askCook(s.cook);
+  if(s.rec){goRecord(s.rec);return}
+  if('gotoday' in s){mealDay=today();calMonth=mealDay.slice(0,7);mealSel=autoMeal();setView('meals');renderMeals();return}
+  if(s.msort){msort=s.msort;renderMenu();return}
+  if(s.mcat){mcat=s.mcat;renderMenu();return}
+  if(s.tab){e.preventDefault();setView(s.tab)}
   else if(s.v)toggle(s.id,s.v);
   else if(s.dish)openDish(s.dish);
   else if(s.me){me=s.me;store.set('fv-me',me);render();toast('好的，'+member(me).name);}
   else if(s.cat){cat=s.cat;renderVote()}
-  else if(s.undo)undo(s.undo);
   else if(s.rmm){const m=member(s.rmm);if(m)openSheet(`<h3>移除 ${esc(m.name)}？</h3><p>TA 的点赞不再计入推荐。</p><div class="btns"><button class="ghost" data-close>取消</button><button id="okRm">移除</button></div>`),$('#okRm').onclick=async()=>{if(await saveCfg({members:members().filter(x=>x.id!==m.id)})){closeSheet();toast('已移除')}}}
   else if('close' in s)closeSheet();
 });
 $('#q').addEventListener('input',renderVote);
+$('#mq').addEventListener('input',renderMenu);
 bindCat('#adCat','#adCatNew');
 const goDay=k=>{mealDay=k;calMonth=k.slice(0,7);renderMeals()};
 $('#dPrev').addEventListener('click',()=>{const k=dkey(dstart(mealDay)-DAY+3600e3);if(k>=startDay())goDay(k);else toast('记录从 '+startDay()+' 开始')});
@@ -881,7 +896,7 @@ $('#addDish').addEventListener('submit',async e=>{
   const name=$('#adName').value.trim(),c=catVal('#adCat','#adCatNew');
   if(!name||!guard(()=>dishesLive))return;
   if(exists(name)){toast('菜单里已经有这道菜了');return}
-  if(await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,c)))){$('#adName').value='';$('#adCatNew').value='';$('#adCatNew').hidden=true;renderVote();if(c)$('#adCat').value=c;toast('已添加「'+name+'」'+(c?'到'+c:''))}
+  if(await W(()=>db.doc('dishes/'+uid('d')).set(newDish(name,c)))){$('#adName').value='';$('#adCatNew').value='';$('#adCatNew').hidden=true;renderMenu();if(c)$('#adCat').value=c;toast('已添加「'+name+'」'+(c?'到'+c:''))}
 });
 $('#batch').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -1078,7 +1093,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&KEY)pull(
   db.collection('dishes').onSnapshot(s=>{dishes=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)dishesLive=true;render()},fail);
   db.collection('votes').onSnapshot(s=>{votes=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)votesLive=true;render()},fail);
   db.collection('meals').orderBy('date','desc').limit(1000).onSnapshot(s=>{meals=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)mealsLive=true;renderMeals();renderRec()},fail);
-  db.collection('cooks').orderBy('at','desc').limit(60).onSnapshot(s=>{cooks=s.docs.map(d=>({id:d.id,...d.data()}));renderRank()},fail);
+  db.collection('cooks').orderBy('at','desc').limit(60).onSnapshot(s=>{cooks=s.docs.map(d=>({id:d.id,...d.data()}))},fail);
   renderAdmin();paintPhoto();
   if(!KEY){showGate();return}
   timer=setTimeout(()=>note('正在连接家庭数据…网络慢的话请稍等'),10000);
