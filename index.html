@@ -557,8 +557,9 @@ function awayDays(mid){const d=(away.get(mid)||{}).days||{},td=today(),o={};for(
 function awayStrip(){
   const td=today(),ms=members();if(!ms.length)return '';
   const rows=MEALS.map(([k,l])=>{const out=ms.filter(m=>(awayDays(m.id)[td]||{m:[]}).m.includes(k));return [l,out]});
-  if(!rows.some(r=>r[1].length))return `<div class="awl ok">今天全家都在家吃（${ms.length} 人）</div>`;
-  return `<div class="awl"><b>今天谁不在家吃</b>${rows.map(([l,out])=>`<div class="awr"><span class="awm">${l}</span><span class="awn">在家 ${ms.length-out.length} 人</span>${out.length?out.map(m=>{const n=(awayDays(m.id)[td]||{}).note;return `<span class="awp">${av(m.id)}${esc(m.name)}${n?` <small>${esc(n)}</small>`:''}</span>`}).join(''):'<span class="mut">全家都在</span>'}</div>`).join('')}</div>`;
+  const hit=rows.filter(r=>r[1].length);
+  if(!hit.length)return '';
+  return `<div class="awl"><b>今天不在家吃</b>${hit.map(([l,out])=>`<div class="awr"><span class="awm">${l}</span>${out.map(m=>`<span class="awp">${av(m.id)}${esc(m.name)}</span>`).join('')}</div>`).join('')}</div>`;
 }
 function renderChef(list,el){
   const pop=popOrder();
@@ -601,7 +602,7 @@ function awayCard(){
   if(!meOk())return `<div class="card awc"><h3>不在家吃</h3><p class="mut">先在「设置」里选一下你是谁，就能提前标记哪顿不在家吃。</p></div>`;
   const d=awayDays(me),ks=Object.keys(d).sort();
   return `<div class="card awc"><div class="awh"><h3>我不在家吃</h3><button class="ghost" data-awayadd>+ 标记</button></div>
-    ${ks.length?ks.map(k=>`<div class="awi" data-awayedit="${esc(k)}"><b>${esc(dlabel(k))}</b><span>${d[k].m.map(x=>MEALS.find(q=>q[0]===x)[1]).join('、')}${d[k].note?` · ${esc(d[k].note)}`:''}</span><span class="mut">修改</span></div>`).join(''):'<p class="mut" style="margin:4px 0 0">都在家吃。要出门的话提前标记一下，厨师当天就能看到。</p>'}</div>`;
+    ${ks.length?ks.map(k=>`<div class="awi" data-awayedit="${esc(k)}"><b>${esc(dlabel(k))}</b><span>${d[k].m.map(x=>MEALS.find(q=>q[0]===x)[1]).join('、')}</span><span class="mut">修改</span></div>`).join(''):'<p class="mut" style="margin:4px 0 0">都在家吃。要出门的话提前标记一下，厨师当天就能看到。</p>'}</div>`;
 }
 function openAway(date){
   if(!meOk()){toast('先选一下你是谁');setView('family');return}
@@ -613,19 +614,19 @@ function openAway(date){
       <input id="awDate" type="date" min="${td}" value="${esc(k)}">
       <p class="mut" style="margin:10px 0 4px">哪几顿不在家（可多选）</p>
       <div class="seg">${MEALS.map(([q,l])=>`<button data-aw="${q}" class="${cur.m.includes(q)?'on':''}" aria-pressed="${cur.m.includes(q)}">${l}</button>`).join('')}</div>
-      <input id="awNote" maxlength="40" placeholder="备注（可不填），如 加班、同学聚会" value="${esc(cur.note||'')}" style="margin-top:10px" aria-label="备注">
       <div class="btns"><button class="ghost" data-close>取消</button>${cur.m.length?'<button class="ghost" id="awClear">改回在家吃</button>':''}<button id="awSave">保存</button></div>`);
     const sel=new Set(cur.m);
     for(const b of document.querySelectorAll('[data-aw]'))b.onclick=()=>{const q=b.dataset.aw;sel.has(q)?sel.delete(q):sel.add(q);b.classList.toggle('on',sel.has(q));b.setAttribute('aria-pressed',sel.has(q))};
     $('#awDate').onchange=()=>{const v=$('#awDate').value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=td){k=v;draw()}else{$('#awDate').value=k;toast('只能标记今天以后的日子')}};
-    const save=async(m,note)=>{
+    const save=async m=>{
       if(!guard(()=>awayLive))return;
       const days=awayDays(me);
-      if(m.length)days[k]={m:MEALS.map(x=>x[0]).filter(q=>m.includes(q)),note:note.slice(0,40)};else delete days[k];
+      for(const x in days)delete days[x].note;
+      if(m.length)days[k]={m:MEALS.map(x=>x[0]).filter(q=>m.includes(q))};else delete days[k];
       if(await W(()=>db.doc('away/'+me).set({days,updatedAt:Date.now()}))){closeSheet();toast(m.length?`已标记 ${dlabel(k).split(' ')[0]} 不在家吃`:'已改回在家吃')}
     };
-    $('#awSave').onclick=()=>save([...sel],$('#awNote').value.trim());
-    if($('#awClear'))$('#awClear').onclick=()=>save([],'');
+    $('#awSave').onclick=()=>save([...sel]);
+    if($('#awClear'))$('#awClear').onclick=()=>save([]);
   };
   draw();
 }
