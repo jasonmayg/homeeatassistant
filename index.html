@@ -97,6 +97,8 @@ header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-b
 .pm .ls b{font-weight:600;font-size:14px;border-radius:999px;padding:3px 10px;cursor:pointer}
 .pm .ls b.t{background:var(--gold);color:#3a2500}
 .pm .ls b.w{background:var(--red2);color:var(--red)}
+.sh{font-size:22px;margin:18px 0 8px}
+.dh{font-weight:700;margin:6px 0 2px}
 .todayline{background:var(--gold2);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:15px}
 .todayline .tl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
 .todayline .tl>b{width:40px}
@@ -517,63 +519,68 @@ function renderHead(){
     $('#quota').innerHTML=`<span>★ 最想吃 ${Math.min(t,cfg.topLimit)}/${cfg.topLimit}</span><span>♥ 想吃 ${WL()===Infinity?w:Math.min(w,WL())+'/'+WL()}</span>`;
   }else $('#quota').innerHTML='';
 }
-function itemHTML(r,i,pop){
-  const pct=Math.min(100,r.waited/cfg.deadlineDays*100);
-  return `<article class="item${r.urgent?' urg':''}">
-    <div class="r1"><b data-dish="${esc(r.id)}">${esc(r.d.name)}</b>${r.d.cat?`<span class="tag">${esc(r.d.cat)}</span>`:''}${i<cfg.recCount?'<span class="tag g">推荐</span>':''}<span class="sc">${n1(r.score)} 分</span></div>
-    <div>${badges(r.id,r.d,pop)}</div>
-    <div class="meta"><span>★ ${r.top.length}</span><span>♥ ${r.want.length}</span>${avs([...new Set([...r.top,...r.want])])}</div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="r2"><span class="due">${dueText(r.left)}</span></div>
-  </article>`;
-}
 let mode=store.get('fv-mode')==='chef'?'chef':'eat';
+function whoTags(r){return [...r.top.map(id=>[id,'★']),...r.want.map(id=>[id,'♥'])].map(([id,s])=>{const m=member(id);return m?`<span>${av(id)}${esc(m.name)} ${s}</span>`:''}).join('')}
+function dayLines(k,withDate){
+  const rows=MEALS.map(([m,l])=>{const it=dayItems(k,m);return `<div class="tl"><b>${l}</b>${it.length?it.map(i=>`<span class="pill" style="padding-right:12px"><b data-dish="${esc(i.dishId)}">${esc(i.name)}</b></span>`).join(''):'<span class="mut">还没记</span>'}</div>`}).join('');
+  return withDate?`<div class="dh">${esc(dlabel(k))}</div>${rows}`:rows;
+}
 function renderChef(list,el){
-  const td=today();
-  const meals3=MEALS.map(([k,l])=>{const it=dayItems(td,k);return `<div class="tl"><b>${l}</b>${it.length?it.map(i=>`<span class="pill" style="padding-right:12px"><b data-dish="${esc(i.dishId)}">${esc(i.name)}</b></span>`).join(''):'<span class="mut">还没记</span>'}</div>`}).join('');
-  const top=list.slice(0,Math.max(cfg.recCount,3)),rest=list.slice(top.length);
-  const who=r=>[...r.top.map(id=>[id,'★']),...r.want.map(id=>[id,'♥'])].map(([id,s])=>{const m=member(id);return m?`<span>${av(id)}${esc(m.name)} ${s}</span>`:''}).join('');
+  const pop=popOrder();
+  if(!list.length){
+    el.innerHTML=`<div class="empty"><h2>还没有人点赞</h2><p>可以自由发挥，做完记得去「食谱」记一下。</p><button data-gotoday>去记录今天的菜</button></div>
+      <h3 class="sh">每个人想吃什么</h3>${peopleHTML()}`;return;
+  }
+  const h=list[0],pct=Math.min(100,h.waited/cfg.deadlineDays*100),rest=list.slice(1);
   const card=r=>`<div class="ck${r.urgent?' urg':''}">
       <div class="r1"><b data-dish="${esc(r.id)}">${esc(r.d.name)}</b>${r.d.cat?`<span class="tag">${esc(r.d.cat)}</span>`:''}<span class="sc">${dueText(r.left)}</span></div>
-      <div class="who">${who(r)}</div>
+      <div class="who">${whoTags(r)}</div>
       ${r.d.note?`<small>${esc(r.d.note)}</small>`:''}
-      <div class="r2"><span></span><button data-rec="${esc(r.id)}">做了，去记录</button></div>
+      <div class="r2"><span class="mut" style="font-size:13px">${n1(r.score)} 分</span><button data-rec="${esc(r.id)}">做了，去记录</button></div>
     </div>`;
-  const people=members().map(m=>{
+  el.innerHTML=`<div class="chef">
+    <div class="hero${h.urgent?' urg':''}">
+      <div class="lab">${h.urgent?'快到期，下一道先做它':'下一道最该做'}</div>
+      <h2 data-dish="${esc(h.id)}">${esc(h.d.name)}</h2>
+      <div>${badges(h.id,h.d,pop)}</div>
+      <div class="who" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">${whoTags(h)}</div>
+      ${h.d.note?`<small>${esc(h.d.note)}</small>`:''}
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="r2"><span class="due">${dueText(h.left)}</span><button data-rec="${esc(h.id)}">做了，去记录</button></div>
+    </div>
+    ${rest.length?`<h3 class="sh">接下来（${rest.length}）</h3>${rest.map(card).join('')}`:''}
+    <h3 class="sh">每个人想吃什么</h3>${peopleHTML()}
+    <div class="todayline"><h3 style="margin:0 0 6px">今天已经做了</h3>${dayLines(today())}
+      <button data-gotoday style="width:100%;margin-top:10px">去「食谱」记录</button></div>
+  </div>`;
+}
+function peopleHTML(){
+  return members().map(m=>{
     const p=Object.entries(livePicks(m.id)).filter(([id])=>dishes.get(id)).sort((a,b)=>(a[1].level===b[1].level?a[1].at-b[1].at:a[1].level==='top'?-1:1));
     return `<div class="pm"><div class="hd">${av(m.id)}${esc(m.name)}<small>${p.length?`★${p.filter(x=>x[1].level==='top').length} ♥${p.filter(x=>x[1].level==='want').length}`:'还没点'}</small></div>
       <div class="ls">${p.map(([id,v])=>`<b class="${v.level==='top'?'t':'w'}" data-dish="${esc(id)}">${v.level==='top'?'★':'♥'} ${esc(dishes.get(id).name)}</b>`).join('')||'<small class="mut">等 TA 来点菜</small>'}</div></div>`;
-  }).join('');
-  el.innerHTML=`<div class="chef">
-    <div class="todayline"><h3 style="margin:0 0 6px">今天做了什么</h3>${meals3}
-      <button data-gotoday style="width:100%;margin-top:10px">去「食谱」记录今天的菜</button></div>
-    <h3>建议先做这几道</h3>
-    ${top.length?top.map(card).join(''):'<p class="mut">还没有人点赞，可以看看下面每个人的心愿，或者自由发挥。</p>'}
-    <h3>每个人想吃什么</h3>
-    ${people||'<p class="mut">还没有家庭成员</p>'}
-    ${rest.length?`<h3>其他待做（${rest.length}）</h3>${rest.map(card).join('')}`:''}
-  </div>`;
+  }).join('')||'<p class="mut">还没有家庭成员</p>';
+}
+function renderEater(el){
+  const td=today(),mine=meOk()?livePicks(me):{};
+  const recent=[...meals.values()].filter(x=>x&&x.date&&x.date<td&&MEALS.some(([k])=>Array.isArray(x[k])&&x[k].length)).sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+  const st=stats().filter(x=>!x.d.archived&&x.pts>0).sort((a,b)=>b.pts-a.pts).slice(0,10),mx=st[0]?st[0].pts:1;
+  const t=tally();
+  el.innerHTML=`
+    <div class="todayline"><h3 style="margin:0 0 6px">今天吃什么</h3>${dayLines(td)}</div>
+    ${recent.length?`<div class="card" style="padding:12px 14px">${recent.map(x=>`<div class="hday" data-day="${esc(x.date)}" data-tab="meals"><div class="dt">${esc(dlabel(x.date))}</div>${MEALS.map(([k,l])=>{const it=Array.isArray(x[k])?x[k]:[];return it.length?`<p><b>${l}</b>${it.map(i=>esc(i.name)).join('、')}</p>`:''}).join('')}</div>`).join('')}<button class="ghost" data-tab="meals" style="width:100%;margin-top:8px">看全部食谱</button></div>`:''}
+    <h3 class="sh">人气排行</h3>
+    <div class="card" style="padding:8px 14px">
+      ${st.map((x,i)=>{const r=t.get(x.id);return `<div class="lb"><span class="n">${i+1}</span><span><b data-dish="${esc(x.id)}">${esc(x.d.name)}</b><small>累计 ★${x.top} ♥${x.want}${r?` · 现在有 ${r.top.length+r.want.length} 人想吃`:''}</small></span>${vbtns(x.id,mine,true)}<div class="bar"><i style="width:${x.pts/mx*100}%"></i></div></div>`}).join('')||'<p class="mut">还没有人点赞，去「点菜」里选你想吃的吧。</p>'}
+      <button class="ghost" data-tab="menu" style="width:100%;margin:8px 0 4px">看完整菜单</button>
+    </div>
+    ${meOk()?'':'<p class="mut" style="text-align:center">先在「设置」里选一下你是谁，才能点赞。</p>'}`;
 }
 function renderRec(){
   for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
-  const list=ranked(),el=$('#recBody'),pop=popOrder();
-  if(mode==='chef'&&(dishes.size||dishesLive)){renderChef(list,el);return}
+  const el=$('#recBody');
   if(!dishes.size&&!dishesLive){el.innerHTML='<div class="empty"><h2>加载中…</h2></div>';return}
-  if(!list.length){
-    el.innerHTML=`<div class="empty"><h2>还没有人点赞</h2><p>去「点菜」里选你最想吃的吧。</p><button data-tab="vote">去点菜</button></div>`;return;
-  }
-  const h=list[0],pct=Math.min(100,h.waited/cfg.deadlineDays*100);
-  const ids=[...new Set([...h.top,...h.want])];
-  el.innerHTML=`<div class="hero${h.urgent?' urg':''}">
-      <div class="lab">${h.urgent?'快到期，下一道先做它':'下一道就做它'}</div>
-      <h2 data-dish="${esc(h.id)}">${esc(h.d.name)}</h2>
-      <div>${badges(h.id,h.d,pop)}</div>
-      <div class="meta"><span>★ 最想吃 ${h.top.length}</span><span>♥ 想吃 ${h.want.length}</span>${avs(ids)}<span class="mut">${n1(h.score)} 分</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="r2"><span class="due">${dueText(h.left)}</span></div>
-    </div>
-    <p class="mut">共 ${list.length} 道菜有人点赞，按紧急程度和分数排序</p>
-    ${list.slice(1).map((r,i)=>itemHTML(r,i+1,pop)).join('')}`;
+  if(mode==='chef')renderChef(ranked(),el);else renderEater(el);
 }
 function renderVote(){
   const all=[...dishes.entries()].filter(([,d])=>!d.archived);
@@ -869,7 +876,7 @@ document.addEventListener('click',e=>{
   if(s.madd){mealSel=s.madd;renderMeals();openMealSearch();return}
   if('msearch' in s){openMealSearch();return}
   if(s.mrm){const [k,i]=s.mrm.split(':');removeFromMeal(mealDay,k,+i);return}
-  if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);renderMeals();window.scrollTo(0,0);return}
+  if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);if(s.tab)setView(s.tab);renderMeals();window.scrollTo(0,0);return}
   if(s.mode){mode=s.mode;store.set('fv-mode',mode);renderRec();return}
   if(s.rec){goRecord(s.rec);return}
   if('gotoday' in s){mealDay=today();calMonth=mealDay.slice(0,7);mealSel=autoMeal();setView('meals');renderMeals();return}
