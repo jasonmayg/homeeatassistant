@@ -45,12 +45,26 @@ header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-b
 #meChip{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;min-height:40px;font-weight:600}
 #quota{width:100%;display:flex;gap:8px;flex-wrap:wrap;font-size:14px}
 #quota span{background:rgba(0,0,0,.16);border-radius:999px;padding:3px 10px}
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mtog{display:inline-flex;background:rgba(0,0,0,.28);border-radius:999px;padding:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mtog button{min-height:36px;border-radius:999px;background:transparent;color:#fff;padding:0 16px;font-size:15px}
+.mtog button.on{background:#fff;color:var(--red)}
+body.chef .mtog button.on{color:#24573f}
+header h1{width:100%}
+body.chef header{background:#2f6b4f}
+body.chef header.ph{background-color:#2f4a3a}
+body.chef header.ph::before{background:linear-gradient(to bottom,rgba(0,0,0,.18) 0,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 46%,rgba(18,60,40,.55) 70%,rgba(36,87,63,.95) 100%)}
+body.chef #quota{display:none}
+body.chef nav [data-tab="vote"]{display:none}
+body.chef nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.chef nav button.on{color:#2f6b4f}
+nav .ec{display:none}body.chef nav .ee{display:none}body.chef nav .ec{display:inline}
 #note{max-width:720px;margin:10px auto 0;padding:8px 14px;border-radius:12px;background:var(--gold2);font-size:14px}
 </style>
 <header>
   <div class="in">
+    <div class="topbar"><div id="modeTog" class="mtog" role="group" aria-label="切换角色"><button data-mode="eat">食客</button><button data-mode="chef">厨师</button></div><button id="meChip" data-tab="family">选择我是谁</button></div>
     <h1 id="appName">点菜</h1>
-    <button id="meChip" data-tab="family">选择我是谁</button>
     <div id="quota"></div>
   </div>
 </header>
@@ -106,7 +120,6 @@ header.ph #meChip{background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-b
 .todayline .seg button{min-height:40px;font-size:14px}
 </style>
 <section id="v-rec" class="view">
-  <div class="seg mode" id="modeSeg"><button data-mode="eat">我是食客</button><button data-mode="chef">我是厨师</button></div>
   <div id="recBody"></div>
 </section>
 
@@ -369,9 +382,9 @@ nav button.on{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:15px;max-width:90vw}
 </style>
 <nav>
-  <button data-tab="rec" class="on"><b>⌂</b>首页</button>
+  <button data-tab="rec" class="on"><b>⌂</b><span class="ee">首页</span><span class="ec">推荐</span></button>
   <button data-tab="vote"><b>♥</b>点菜</button>
-  <button data-tab="meals"><b>▤</b>食谱</button>
+  <button data-tab="meals"><b>▤</b><span class="ee">食谱</span><span class="ec">记录</span></button>
   <button data-tab="menu"><b>☰</b>菜单</button>
   <button data-tab="family"><b>⚙</b>设置</button>
 </nav>
@@ -576,6 +589,13 @@ function renderEater(el){
     </div>
     ${meOk()?'':'<p class="mut" style="text-align:center">先在「设置」里选一下你是谁，才能点赞。</p>'}`;
 }
+function setMode(m){
+  mode=m==='chef'?'chef':'eat';store.set('fv-mode',mode);
+  document.body.classList.toggle('chef',mode==='chef');
+  for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
+  if(mode==='chef'&&view==='vote')setView('rec');
+  render();
+}
 function renderRec(){
   for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
   const el=$('#recBody');
@@ -628,10 +648,10 @@ function renderMenu(){
   let lastCat=null,h='';
   rows.forEach((x,i)=>{
     if(msort==='cat'&&mcat==='全部'&&x.d.cat!==lastCat){lastCat=x.d.cat;h+=`<div class="mcat">${esc(x.d.cat||'未分类')}</div>`}
-    h+=`<div class="mitem" data-dish="${esc(x.id)}">${ranked?`<span class="rk">${i+1}</span>`:''}<div class="mi1"><b>${esc(x.d.name)}</b> ${msort!=='cat'||mcat!=='全部'?`<small>${esc(x.d.cat||'')}</small>`:''}<br><small class="mut">${x.cooked?`做过 ${x.cooked} 次 · 上次 ${fmt(lc(x))}`:'还没做过'}${x.top+x.want?` · 累计 ★${x.top} ♥${x.want}`:''}</small></div><span class="met">${met(x)}</span>${x.d.archived?'':`<span class="mvb">${vbtns(x.id,mine,true)}</span>`}</div>`;
+    h+=`<div class="mitem" data-dish="${esc(x.id)}">${ranked?`<span class="rk">${i+1}</span>`:''}<div class="mi1"><b>${esc(x.d.name)}</b> ${msort!=='cat'||mcat!=='全部'?`<small>${esc(x.d.cat||'')}</small>`:''}<br><small class="mut">${x.cooked?`做过 ${x.cooked} 次 · 上次 ${fmt(lc(x))}`:'还没做过'}${x.top+x.want?` · 累计 ★${x.top} ♥${x.want}`:''}</small></div><span class="met">${met(x)}</span>${x.d.archived||mode==='chef'?'':`<span class="mvb">${vbtns(x.id,mine,true)}</span>`}</div>`;
   });
   $('#menuList').innerHTML=h||'<p class="mut">没有找到菜</p>';
-  $('#mHint').textContent=`共 ${st.filter(x=>!x.d.archived).length} 道菜。右边 ♥ / ★ 可以直接点赞，点菜名可以修改、记录做过${isOwner?'、下架':''}。`;
+  $('#mHint').textContent=`共 ${st.filter(x=>!x.d.archived).length} 道菜。${mode==='chef'?`点菜名可以修改、记录做过${isOwner?'、下架':''}。`:'右边 ♥ / ★ 可以直接点赞，点菜名可以看详情、记录做过。'}`;
 }
 function renderFamily(){
   $('#meList').innerHTML=members().map(m=>`<button data-me="${esc(m.id)}" class="${m.id===me?'on':''}"><i class="av" style="background:${colorOf(m)}">${esc(String(m.name).slice(0,1))}</i>${esc(m.name)}</button>`).join('')||`<p class="mut">${isOwner?'还没有家庭成员，在下面「家庭成员」里添加。':'管理员还没有添加家庭成员。'}</p>`;
@@ -646,6 +666,7 @@ function render(){renderHead();renderRec();renderVote();renderMeals();renderMenu
 
 function setView(v){
   if(v==='rank')v='menu';
+  if(v==='vote'&&mode==='chef')v='rec';
   if(!['rec','vote','meals','menu','family'].includes(v))v='rec';
   view=v;
   for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
@@ -825,7 +846,7 @@ async function saveCfg(patch){
 
 /* ---------- 弹层 ---------- */
 function openSheet(html){$('#sheetBody').innerHTML=html;$('#sheet').hidden=false}
-function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML=''}
+function closeSheet(){$('#sheet').hidden=true;$('#sheetBody').innerHTML='';sheetDish=null}
 function goRecord(id){
   const d=dishes.get(id);if(!d)return;
   mealDay=today();calMonth=mealDay.slice(0,7);mealSel=autoMeal();
@@ -838,9 +859,23 @@ function goRecord(id){
     <div class="btns"><button class="ghost" data-close>取消</button></div>`);
   for(const b of document.querySelectorAll('[data-gr]'))b.onclick=async()=>{mealSel=b.dataset.gr;if(await addToMeal(mealDay,mealSel,id)){closeSheet();renderMeals()}};
 }
+let sheetDish=null;
 function openDish(id){
   const d=dishes.get(id);if(!d)return;
   const r=tally().get(id);
+  if(mode!=='chef'){
+    const mine=meOk()?livePicks(me):{};
+    openSheet(`<h3>${esc(d.name)}</h3>
+      <p class="mut">${d.cat?esc(d.cat)+' · ':''}做过 ${+d.cookedCount||0} 次${d.lastCookedAt?' · 上次 '+fmt(d.lastCookedAt):''}${r?` · 现在 ★${r.top.length} ♥${r.want.length}`:''}</p>
+      ${d.note?`<p>${esc(d.note)}</p>`:''}
+      ${r?`<div class="who">${whoTags(r)}</div>`:''}
+      ${d.archived?'<p class="mut">这道菜已下架</p>':`<div class="btns">${vbtns(id,mine,false)}</div>`}
+      <div class="btns"><button class="ghost" data-close>关闭</button>${d.archived?'':'<button class="ghost" id="dfCook">做了，去记录</button>'}</div>`);
+    sheetDish=id;
+    if($('#dfCook'))$('#dfCook').onclick=()=>goRecord(id);
+    return;
+  }
+  sheetDish=null;
   openSheet(`<h3>${esc(d.name)}</h3>
     <p class="mut">${d.cat?esc(d.cat)+' · ':''}做过 ${+d.cookedCount||0} 次${d.lastCookedAt?' · 上次 '+fmt(d.lastCookedAt):''}${r?` · 当前 ★${r.top.length} ♥${r.want.length}`:''}</p>
     <form id="dishForm" class="stack2">
@@ -877,13 +912,13 @@ document.addEventListener('click',e=>{
   if('msearch' in s){openMealSearch();return}
   if(s.mrm){const [k,i]=s.mrm.split(':');removeFromMeal(mealDay,k,+i);return}
   if(s.day&&!e.target.closest('[data-dish]')){mealDay=s.day;calMonth=s.day.slice(0,7);if(s.tab)setView(s.tab);renderMeals();window.scrollTo(0,0);return}
-  if(s.mode){mode=s.mode;store.set('fv-mode',mode);renderRec();return}
+  if(s.mode){setMode(s.mode);return}
   if(s.rec){goRecord(s.rec);return}
   if('gotoday' in s){mealDay=today();calMonth=mealDay.slice(0,7);mealSel=autoMeal();setView('meals');renderMeals();return}
   if(s.msort){msort=s.msort;renderMenu();return}
   if(s.mcat){mcat=s.mcat;renderMenu();return}
   if(s.tab){e.preventDefault();setView(s.tab)}
-  else if(s.v)toggle(s.id,s.v);
+  else if(s.v)toggle(s.id,s.v).then(()=>{if(sheetDish&&!$('#sheet').hidden&&$('#sheetBody [data-v]'))openDish(sheetDish)});
   else if(s.dish)openDish(s.dish);
   else if(s.me){me=s.me;store.set('fv-me',me);render();toast('好的，'+member(me).name);}
   else if(s.cat){cat=s.cat;renderVote()}
@@ -947,6 +982,8 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const t=today();if(t!==lastToday){if(mealDay===lastToday){mealDay=t;calMonth=t.slice(0,7)}lastToday=t}mealSel=mealDay===t?autoMeal():mealSel;render()}});
 
 /* ---------- 连接数据 ---------- */
+document.body.classList.toggle('chef',mode==='chef');
+for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
 setView(location.hash.slice(1)||'rec');
 render();
 /* ---------- Google 表格数据连接 ---------- */
