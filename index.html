@@ -398,8 +398,8 @@ nav button.on{color:var(--red)}
 <script>
 {
 const DAY=864e5;
-const DEF={topLimit:2,wantLimit:0,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
-const WL=()=>+cfg.wantLimit>0?+cfg.wantLimit:Infinity;
+const DEF={topLimit:2,wantLimit:999,deadlineDays:14,urgentDays:3,wTop:3,wWant:1,wAge:0.3,recCount:3,members:[]};
+const WL=()=>{const v=+cfg.wantLimit;return v>0&&v<99?v:Infinity};
 const KEYS=['topLimit','wantLimit','deadlineDays','urgentDays','wTop','wWant','wAge','recCount'];
 const COLORS=['#d8432b','#e08a1e','#3c8d5a','#2f6fb3','#8a4fb5','#c2417a','#5b6b73','#a0522d'];
 const CATS=['肉菜','素菜','凉菜','小吃','汤','主食','外卖'];
@@ -629,7 +629,7 @@ function renderMenu(){
 function renderFamily(){
   $('#meList').innerHTML=members().map(m=>`<button data-me="${esc(m.id)}" class="${m.id===me?'on':''}"><i class="av" style="background:${colorOf(m)}">${esc(String(m.name).slice(0,1))}</i>${esc(m.name)}</button>`).join('')||`<p class="mut">${isOwner?'还没有家庭成员，在下面「家庭成员」里添加。':'管理员还没有添加家庭成员。'}</p>`;
   $('#ruleLock').textContent=isOwner?'（你是管理员，可以修改）':'（只有管理员能修改）';
-  for(const k of KEYS){const i=$('#r-'+k);i.disabled=!isOwner;if(!rulesDirty)i.value=cfg[k]}
+  for(const k of KEYS){const i=$('#r-'+k);i.disabled=!isOwner;if(!rulesDirty)i.value=k==='wantLimit'&&WL()===Infinity?0:cfg[k]}
   $('#saveRules').hidden=!isOwner;
   $('#memCard').hidden=!isOwner&&!members().length;
   $('#addMem').hidden=!isOwner;
@@ -927,6 +927,7 @@ $('#rules').addEventListener('submit',async e=>{
   const p={};
   for(const k of KEYS){const v=parseFloat($('#r-'+k).value);p[k]=Number.isFinite(v)&&v>=0?v:DEF[k]}
   for(const k of ['topLimit','wantLimit','deadlineDays','urgentDays','recCount'])p[k]=Math.round(p[k]);
+  if(!(p.wantLimit>0&&p.wantLimit<99))p.wantLimit=999;
   p.deadlineDays=Math.max(1,p.deadlineDays);p.recCount=Math.max(1,p.recCount);
   if(await saveCfg(p)){rulesDirty=false;toast('规则已保存')}
 });
